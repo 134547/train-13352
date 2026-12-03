@@ -1,0 +1,1138 @@
+
+# PROJECT: DHIU JHARKHAND RAILWAY & STUDENT JOURNEY MANAGEMENT SYSTEM
+
+## 1. PROJECT OVERVIEW
+
+Build a complete, modern, mobile-first web application called:
+
+**DHIU Jharkhand Journey Management System**
+
+The application is designed to manage students from Jharkhand who study at Darul Huda Islamic University (DHIU) and travel between DHIU and their homes in Jharkhand.
+
+The system must combine the functionality of:
+
+- A student management system.
+- A railway ticket management system.
+- A digital Khatabook accounting application.
+- A Where Is My Train-style railway tracking system.
+- A journey and passenger management system.
+- A financial reporting and expense management system.
+
+The application will primarily manage students travelling together on the same journey, their railway tickets, coach and berth assignments, expenses, payments, and live train information.
+
+The Main Admin will have complete authority over the entire platform.
+
+This must be a fully functional application, not just a UI prototype.
+
+---
+
+## 2. USER ROLES AND ACCESS CONTROL
+
+Create a complete role-based access control system.
+
+### Main Admin / Super Admin
+The Main Admin is the owner and highest authority of the application.
+
+Permissions:
+- Full access to all modules.
+- Create, edit, delete, archive and restore journeys.
+- Add, edit, delete and manage students.
+- Manage all tickets and passenger records.
+- Manage all financial transactions.
+- View and manage every student ledger.
+- Manage group expenses.
+- Create and manage user accounts.
+- Assign and change user roles.
+- Control permissions for every role.
+- Access all reports and analytics.
+- Manage application settings.
+- Manage railway API configurations.
+- Export and back up application data.
+- Restore archived journeys and records.
+
+### Journey Manager
+- View assigned journeys.
+- Add and update journey details.
+- Manage passenger lists.
+- View coach and berth assignments.
+- Update journey status.
+
+### Ticket Manager
+- Upload railway ticket PDFs and images.
+- Add tickets manually.
+- Manage PNR, coach, seat and berth information.
+- Correct extracted ticket information.
+
+### Finance Manager
+- Record cash and online payments.
+- Add income and expenses.
+- Manage student ledgers.
+- Manage group expenses.
+- Generate financial reports.
+
+### Viewer
+- Read-only access to authorized information.
+
+### Student
+- View their own profile.
+- View their own journey details.
+- View their own ticket and seat information.
+- View their own payment history and balance.
+- View journey announcements if enabled.
+
+The Main Admin must be able to customize permissions for all roles.
+
+Never allow unauthorized users to access financial or personal information.
+
+---
+
+## 3. STUDENT MANAGEMENT SYSTEM
+
+Create a complete student database.
+
+### Student Information Fields
+
+- Unique Student ID (automatically generated if not supplied).
+- Admission Number (optional).
+- Student Full Name.
+- Student Photograph.
+- Father's Name.
+- Phone Number (optional).
+- WhatsApp Number (optional).
+- Course.
+- Class / Level.
+- State.
+- District.
+- Block.
+- Area / Village.
+- Post Office.
+- PIN Code.
+- Additional Address.
+- Registration Date.
+- Notes.
+- Student Status.
+
+Phone number, WhatsApp number, Admission Number and Father's Name must not be mandatory.
+
+### Course Structure
+
+Support the following three academic categories:
+
+1. CHS
+2. SMS
+3. PG
+
+For CHS, provide these class levels:
+
+- U1
+- U2
+- U3
+- U4
+- U5
+- U6
+- U7
+
+Keep SMS and PG configurable so that the Main Admin can add their class or level structures.
+
+### Student Management Features
+
+- Add individual students.
+- Bulk import students using Excel or CSV.
+- Edit and delete student information.
+- Search by name, student ID, admission number, village, district and course.
+- Filter by course, class, state and district.
+- View complete student profiles.
+- Assign students to journeys.
+- Maintain student journey history.
+- Prevent duplicate student records.
+- Support inactive and archived students.
+
+### Geographic Management
+
+Create searchable and dependent dropdowns for:
+
+State → District → Block → Village / Area.
+
+The Main Admin must be able to add and update geographical data.
+
+Provide district-wise and village-wise student counts.
+
+---
+
+## 4. JOURNEY MANAGEMENT SYSTEM
+
+This is one of the most important modules.
+
+The application must support multiple journeys throughout the year.
+
+Examples:
+- December Journey 2026.
+- January Journey 2027.
+- Eid Journey.
+- Summer Vacation Journey.
+- Special Journey.
+
+Each journey must have its own independent passenger list, tickets, expenses, payments and reports.
+
+### Journey Creation Fields
+
+- Journey Name.
+- Journey ID (automatic).
+- Journey Description.
+- Journey Start Date.
+- Journey End Date.
+- Journey Duration in Days.
+- Departure Station.
+- Destination Station.
+- Train Information.
+- Journey Manager.
+- Total Registered Students.
+- Journey Status.
+- Notes.
+
+### Journey Status
+
+- Planning.
+- Registration Open.
+- Ticket Booking.
+- Confirmed.
+- Journey Started.
+- In Progress.
+- Completed.
+- Archived.
+
+### Journey Dashboard
+
+For every journey display:
+
+- Total students.
+- Total ticketed students.
+- Students without tickets.
+- Total coaches.
+- Total confirmed seats.
+- Journey duration.
+- Total collected money.
+- Total expenses.
+- Remaining balance.
+- Journey progress.
+
+### Automatic Journey Archiving and Refresh
+
+Implement the following exact workflow:
+
+1. Every journey must have a start date and end date.
+2. The system must automatically calculate the journey duration.
+3. Once the journey end date has passed, start a five-day grace period.
+4. After five complete days, automatically archive the journey and remove it from the active journey dashboard.
+5. Never permanently delete historical financial records.
+6. Preserve the journey's reports, accounting transactions, ticket records and audit history in the archive.
+7. Allow the Main Admin to access and restore archived journeys.
+8. Provide an option to export all journey information before archiving.
+9. Do not automatically delete important student records or accounting information.
+10. If temporary ticket documents need a retention policy, make it configurable and obtain Admin confirmation before permanent deletion.
+
+Use reliable scheduled backend jobs rather than relying on a user's browser being open.
+
+---
+
+## 5. RAILWAY TICKET MANAGEMENT
+
+Create a powerful railway ticket management module.
+
+### Ticket Input Methods
+
+Support three methods:
+
+1. PDF Upload – Primary and preferred method.
+2. Image Upload – Photograph or screenshot of railway tickets.
+3. Manual Entry – Complete ticket information manually.
+
+### Automatic PDF Ticket Extraction
+
+When the Admin uploads a railway ticket PDF:
+
+- Read and extract ticket information automatically.
+- Support PDFs containing multiple passengers.
+- Identify individual passengers.
+- Extract passenger names.
+- Extract PNR number.
+- Extract train number and train name.
+- Extract journey date.
+- Extract boarding station.
+- Extract destination station.
+- Extract coach number.
+- Extract seat / berth number.
+- Extract berth type.
+- Extract booking status.
+- Extract reservation status.
+- Extract available journey information.
+
+Automatically match passengers with existing student records using name, student ID or admission number when available.
+
+If an automatic match is uncertain, show a manual matching screen.
+
+Do not silently assign incorrect tickets.
+
+Allow the Admin to verify, edit and confirm all extracted information before saving.
+
+Store the original ticket PDF securely and associate it with the relevant journey.
+
+### Manual Ticket Entry
+
+Provide a complete form containing:
+
+- Student.
+- PNR Number.
+- Train Name.
+- Train Number.
+- Journey Date.
+- Boarding Station.
+- Destination Station.
+- Coach Number.
+- Berth Number.
+- Berth Type.
+- Ticket Amount.
+- Booking Status.
+- Ticket Document.
+- Notes.
+
+### Ticket Status
+
+- Confirmed.
+- RAC.
+- Waiting List.
+- Cancelled.
+- Not Booked.
+
+Display clear status indicators.
+
+---
+
+## 6. COACH-WISE AND SEAT-WISE STUDENT DIRECTORY
+
+This is a core feature.
+
+Create an interactive coach management interface.
+
+Example coaches:
+
+- S1
+- S2
+- S3
+- S4
+- S5
+- S6
+- B1
+- B2
+- Other coaches.
+
+Coach names and types must be dynamic, based on the actual ticket data.
+
+### Coach Dashboard
+
+Display each coach as an individual selectable card.
+
+Example:
+
+S1 – 24 Students  
+S2 – 22 Students  
+S3 – 20 Students  
+S4 – 18 Students
+
+When the Admin clicks a coach, display all DHIU students travelling in that coach.
+
+### Coach Passenger List
+
+Display:
+
+- Seat Number.
+- Berth Type.
+- Student Name.
+- Student Photograph.
+- Student ID.
+- Course.
+- Class.
+- District.
+- Village.
+- PNR Number.
+
+### Berth Types
+
+Support all standard sleeper berth types:
+
+- Lower Berth (LB).
+- Middle Berth (MB).
+- Upper Berth (UB).
+- Side Lower (SL).
+- Side Upper (SU).
+
+Also support other coach-specific seat categories.
+
+### Seat Layout
+
+Create a visual railway berth layout.
+
+Show:
+- Available seats.
+- Assigned seats.
+- Occupied seats.
+- Unconfirmed reservations.
+- Student name on each assigned seat.
+
+Use different visual indicators for different berth types and reservation statuses.
+
+The layout must adapt to the actual coach type. Do not assume every coach has the same seat configuration.
+
+### Seat Clicking
+
+When a seat is clicked, show the assigned student's full details.
+
+### Student Profile from Coach
+
+When a student is selected, display:
+
+- Student Name and Photo.
+- Student ID.
+- Course and Class.
+- State.
+- District.
+- Village / Area.
+- Contact Number (if available).
+- Train Number.
+- PNR.
+- Coach.
+- Berth Number.
+- Berth Type.
+- Ticket Amount.
+- Total Money Deposited.
+- Total Personal Expenses.
+- Allocated Group Expenses.
+- Remaining Balance.
+
+### Additional Features
+
+- Search by seat number.
+- Search by student name.
+- Search by PNR.
+- Filter by coach.
+- Export coach passenger lists.
+- Print coach-wise passenger charts.
+- Show students from the same district together when needed.
+
+---
+
+## 7. RAILWAY LIVE TRACKING SYSTEM
+
+Create a railway tracking module inspired by the functionality and information presentation of the Where Is My Train application.
+
+### Primary Train
+
+Dhanbad Express:
+
+- Train Number: 13352.
+
+The application must primarily track this train.
+
+Show the complete train running information for the selected journey date.
+
+### Live Tracking Dashboard
+
+Display:
+
+- Current train location.
+- Current station or nearest reported location.
+- Previous station.
+- Next station.
+- Train running status.
+- Current delay.
+- Expected arrival time.
+- Expected departure time.
+- Scheduled arrival and departure.
+- Distance travelled.
+- Remaining distance in KM.
+- Route progress.
+- Platform number, when officially available.
+- Estimated arrival at the destination.
+- Station-wise running information.
+
+### Complete Train Route
+
+Show all stations in route order.
+
+For each station display:
+
+- Station Name.
+- Station Code.
+- Scheduled Arrival.
+- Actual / Estimated Arrival.
+- Scheduled Departure.
+- Actual / Estimated Departure.
+- Delay.
+- Distance from source.
+- Distance remaining, when available.
+
+### Interactive Train Map
+
+Create a map-based train tracking screen.
+
+Show:
+- Train route.
+- Current reported train location.
+- Previous stations.
+- Upcoming stations.
+- Destination station.
+- Journey progress.
+
+Refresh live information automatically at an appropriate interval, respecting the railway data provider's limits.
+
+Clearly display the last updated time.
+
+### Important API Requirement
+
+Use a legitimate railway data provider or API that supports:
+
+- Train status.
+- Train schedules.
+- Station information.
+- Live running status.
+- Historical or scheduled route data.
+
+Do not generate fake live locations or delay information.
+
+If a live API is unavailable, clearly show that live data is unavailable and display the last verified schedule separately.
+
+Allow the Main Admin to configure the API key securely through backend settings.
+
+Do not expose API keys in frontend code.
+
+---
+
+## 8. RANCHI TO DALTONGANJ TRAIN INFORMATION
+
+Create an additional railway information module for:
+
+Ranchi → Daltonganj.
+
+Show available trains operating on this route.
+
+The system must identify:
+
+- Daily trains.
+- Weekly trains.
+- Trains operating on selected weekdays.
+- Special trains.
+- Temporary or seasonal trains, when published.
+
+### Search Filters
+
+- Journey Date.
+- Departure Time.
+- Arrival Time.
+- Train Number.
+- Train Name.
+- Running Days.
+- Departure Station.
+- Destination Station.
+
+For every train display:
+
+- Train Name.
+- Train Number.
+- Running Days.
+- Departure Time.
+- Arrival Time.
+- Journey Duration.
+- Complete Station Route.
+- Available schedule information.
+
+Use an up-to-date railway schedule source.
+
+Never assume that a train operates daily without verifying its running days.
+
+Allow the Admin to select a train and associate it with a journey if required.
+
+The primary live tracking remains focused on train 13352.
+
+---
+
+## 9. COMPLETE DIGITAL KHATABOOK ACCOUNTING SYSTEM
+
+Build a full digital Khatabook-style accounting module.
+
+This must support both individual student accounts and shared group accounting.
+
+### A. Individual Student Ledger
+
+Every student must have an independent financial ledger.
+
+Display:
+
+- Opening Balance.
+- Total Money Received.
+- Total Money Paid.
+- Total Personal Expenses.
+- Allocated Group Expenses.
+- Refunds.
+- Pending Amount.
+- Current Balance.
+
+### B. Money Received
+
+When money is received from a student, record:
+
+- Student Name.
+- Student ID.
+- Amount.
+- Payment Method.
+- Transaction Date.
+- Transaction Time.
+- Transaction Reference.
+- Received By.
+- Description.
+- Receipt / Screenshot (optional).
+
+Payment methods:
+
+- Cash.
+- UPI.
+- Bank Transfer.
+- Other Online Payment.
+
+### C. Money Paid / Expenses
+
+When money is spent, record:
+
+- Expense Name.
+- Amount.
+- Expense Category.
+- Student or Group.
+- Payment Method.
+- Date.
+- Time.
+- Paid By.
+- Paid To.
+- Description.
+- Receipt / Bill Photograph.
+- Notes.
+
+### D. Expense Categories
+
+Include configurable categories such as:
+
+- Railway Ticket.
+- Food.
+- Bus.
+- Auto / Local Transport.
+- Water.
+- Snacks.
+- Luggage.
+- Accommodation.
+- Emergency.
+- Other Expenses.
+
+The Main Admin must be able to add, edit and remove expense categories.
+
+### E. Group Expense Management
+
+Support expenses shared by multiple students.
+
+Example:
+
+Ten students collectively spend ₹5,000 on a bus.
+
+Provide two allocation methods:
+
+1. Equal Division.
+2. Custom Individual Contribution / Allocation.
+
+Allow the Admin to select participating students.
+
+Calculate the share for each student automatically.
+
+Show:
+- Total Group Expense.
+- Participating Students.
+- Each Student's Share.
+- Amount Already Paid.
+- Remaining Amount.
+- Settlement Status.
+
+Prevent double-counting group expenses in the overall journey accounts.
+
+### F. Cash and Online Accounting
+
+Maintain separate records for:
+
+- Cash Balance.
+- Online Balance.
+- Bank / UPI Transactions.
+
+Every transaction must have a payment method.
+
+Allow reconciliation and correction by authorized users, preserving the original transaction in the audit log.
+
+### G. Khatabook Dashboard
+
+Show:
+
+- Total Money Collected.
+- Total Cash Received.
+- Total Online Received.
+- Total Expenses.
+- Total Cash Expenses.
+- Total Online Expenses.
+- Total Pending Payments.
+- Total Outstanding Amount.
+- Net Journey Balance.
+
+### H. Transaction History
+
+Provide searchable transaction records with:
+
+- Date.
+- Time.
+- Student.
+- Category.
+- Amount.
+- Payment Mode.
+- Transaction Type.
+- Description.
+- Recorded By.
+
+Filters:
+- Student.
+- Journey.
+- Date Range.
+- Cash / Online.
+- Income / Expense.
+- Category.
+
+### I. Receipts
+
+Generate printable receipts for money received and payments made.
+
+Support PDF export and sharing.
+
+---
+
+## 10. FLOATING MOVABLE CALCULATOR
+
+This is a required feature.
+
+Create a fully functional floating calculator that can be accessed from anywhere in the application.
+
+### Calculator Behaviour
+
+- A floating calculator icon must remain accessible throughout the application.
+- Clicking it opens a compact calculator window.
+- The window must be draggable and movable anywhere on the screen.
+- The Admin can reposition it using mouse or touch.
+- It must not block important buttons or navigation.
+- It must support minimize, maximize and close.
+- Remember the calculator's position during the current session.
+- On mobile, make it touch-friendly and draggable.
+
+### Calculator Operations
+
+- Addition.
+- Subtraction.
+- Multiplication.
+- Division.
+- Percentage.
+- Decimal calculations.
+- Clear.
+- Backspace.
+- Calculation history.
+
+### Accounting Integration
+
+Allow the Admin to copy the calculated amount directly into an expense or payment form.
+
+The calculator must not automatically save any transaction.
+
+---
+
+## 11. FINANCIAL REPORTS AND ANALYTICS
+
+Build a comprehensive reporting system.
+
+### Student-Wise Reports
+
+- Total money deposited.
+- Total money spent.
+- Group expense share.
+- Pending payments.
+- Final balance.
+- Full transaction history.
+
+### Journey-Wise Reports
+
+- Total students.
+- Total ticket expenses.
+- Total income.
+- Total expenses.
+- Cash balance.
+- Online balance.
+- Pending collections.
+- Total journey balance.
+
+### Geographic Reports
+
+- State-wise students.
+- District-wise students.
+- Block-wise students.
+- Village-wise students.
+
+### Academic Reports
+
+- CHS students.
+- U1 to U7 student counts.
+- SMS student counts.
+- PG student counts.
+- Class-wise ticket status.
+
+### Railway Reports
+
+- Coach-wise passengers.
+- Berth-wise passengers.
+- Confirmed tickets.
+- RAC tickets.
+- Waiting List tickets.
+- Students without tickets.
+
+### Time-Based Reports
+
+- Daily reports.
+- Weekly reports.
+- Monthly reports.
+- Journey-wise reports.
+- Yearly reports.
+
+### Export
+
+Support:
+- PDF.
+- Excel (XLSX).
+- CSV.
+- Printable reports.
+
+Provide clean, professional report layouts.
+
+---
+
+## 12. DASHBOARD DESIGN
+
+Create a modern, professional dashboard.
+
+### Main Admin Dashboard
+
+Show these summary cards:
+
+- Total Students.
+- Active Journeys.
+- Archived Journeys.
+- Total Tickets.
+- Students Without Tickets.
+- Total Coaches.
+- Total Collected Money.
+- Total Expenses.
+- Available Balance.
+
+### Dashboard Sections
+
+1. Active Journey Overview.
+2. Upcoming Journeys.
+3. Current Journey Progress.
+4. Train 13352 Live Status.
+5. Recent Transactions.
+6. Pending Payments.
+7. District-Wise Student Statistics.
+8. Course and Class Statistics.
+9. Coach-Wise Passenger Overview.
+10. Recent Activity.
+
+Use charts and graphs for financial and student statistics.
+
+The dashboard must be responsive and usable on desktop, tablets and mobile phones.
+
+---
+
+## 13. NOTIFICATIONS AND ANNOUNCEMENTS
+
+Create an in-app notification system.
+
+Notify authorized users about:
+
+- New student registration.
+- Ticket upload.
+- Ticket verification.
+- Seat assignment.
+- Payment received.
+- New expense.
+- Pending student balance.
+- Journey starting soon.
+- Journey completion.
+- Journey archival.
+- Important train status updates.
+
+Allow the Main Admin to publish announcements for all users or selected journeys.
+
+WhatsApp integration may be added through an officially supported provider, with proper configuration and consent.
+
+---
+
+## 14. SEARCH AND FILTER SYSTEM
+
+Create a powerful global search system.
+
+Search by:
+
+- Student Name.
+- Student ID.
+- Admission Number.
+- Phone Number.
+- District.
+- Village.
+- Course.
+- Class.
+- PNR Number.
+- Train Number.
+- Coach Number.
+- Seat Number.
+- Journey Name.
+- Transaction ID.
+
+Results must respect user permissions.
+
+---
+
+## 15. DATABASE ARCHITECTURE
+
+Use Supabase PostgreSQL as the primary database.
+
+Use Supabase Authentication for login and account management.
+
+Use Supabase Storage for securely storing:
+
+- Student photographs.
+- Ticket PDFs.
+- Ticket images.
+- Expense receipts.
+- Payment screenshots.
+- Other permitted documents.
+
+Create properly normalized tables with foreign keys, indexes, timestamps and appropriate constraints.
+
+Recommended tables:
+
+1. users
+2. roles
+3. permissions
+4. user_permissions
+5. students
+6. courses
+7. academic_classes
+8. states
+9. districts
+10. blocks
+11. villages
+12. journeys
+13. journey_students
+14. trains
+15. train_schedules
+16. train_stations
+17. train_running_status
+18. tickets
+19. ticket_passengers
+20. coaches
+21. seats
+22. seat_assignments
+23. accounts
+24. transactions
+25. expense_categories
+26. group_expenses
+27. group_expense_members
+28. payments
+29. receipts
+30. notifications
+31. announcements
+32. journey_reports
+33. audit_logs
+34. application_settings
+35. archived_records
+
+Implement appropriate relationships between journeys, students, tickets, coaches, seats and financial transactions.
+
+### Data Integrity Requirements
+
+- Never duplicate a transaction.
+- Never assign the same confirmed seat to two passengers on the same train journey.
+- A student may participate in multiple journeys.
+- A student must have separate financial accounting for each journey when appropriate.
+- Group expenses must be allocated without double-counting.
+- Maintain a complete transaction history.
+- Preserve historical records.
+- Use database transactions for critical financial operations.
+
+### Security
+
+- Enable Row Level Security (RLS).
+- Restrict records by user role and permissions.
+- Only authorized Admin users can delete or modify sensitive records.
+- Store sensitive API keys on the server.
+- Protect uploaded documents.
+- Validate all uploaded files.
+- Keep audit logs for important operations.
+- Never expose student financial information publicly.
+
+---
+
+## 16. AUTOMATION
+
+Implement backend automation for:
+
+- Journey duration calculation.
+- Journey end-date monitoring.
+- Five-day grace-period calculation.
+- Automatic journey archiving.
+- Notification generation.
+- Financial balance calculations.
+- Scheduled report generation.
+- Live train status refresh.
+- Ticket extraction processing.
+
+All automated jobs must be reliable, logged and recoverable.
+
+---
+
+## 17. UI / UX DESIGN REQUIREMENTS
+
+Design the application as a premium modern management platform.
+
+### Design Style
+
+- Professional and clean.
+- Mobile-first.
+- Modern dashboard layout.
+- Responsive navigation.
+- Clear typography.
+- Attractive cards.
+- Organized tables.
+- Searchable dropdowns.
+- Professional charts.
+- Smooth but subtle animations.
+- Accessible colour contrast.
+
+### Suggested Colour Palette
+
+- Primary: Deep Navy Blue.
+- Secondary: Royal Blue.
+- Accent: Teal.
+- Success: Green.
+- Warning: Amber.
+- Danger: Red.
+- Background: Light Grey / Off White.
+
+Support both light and dark modes.
+
+### Navigation Menu
+
+1. Dashboard.
+2. Journeys.
+3. Students.
+4. Tickets.
+5. Coach & Seat Directory.
+6. Live Train Tracking.
+7. Ranchi–Daltonganj Trains.
+8. Khatabook.
+9. Group Expenses.
+10. Reports.
+11. Notifications.
+12. User Management.
+13. Settings.
+14. Archived Journeys.
+
+Make the floating calculator available throughout the application.
+
+---
+
+## 18. IMPORTANT FUNCTIONAL REQUIREMENTS
+
+Do not create fake functionality.
+
+Every button, form, filter, search, dropdown, upload feature and report must work.
+
+Implement:
+
+- Real database operations.
+- Authentication.
+- Role-based permissions.
+- PDF extraction with verification.
+- Secure document storage.
+- Actual financial calculations.
+- Real railway API integration.
+- Working exports.
+- Working archive and restore.
+- Responsive mobile interface.
+
+Where an external API or service requires a key or subscription, create a proper integration settings page and clearly explain the dependency.
+
+Never display fabricated live train data.
+
+Never silently delete important records.
+
+Provide useful error messages, loading states, empty states and success confirmations.
+
+---
+
+## 19. DEVELOPMENT PRIORITIES
+
+Build the project in the following order:
+
+Phase 1: Authentication, roles, student management and database.
+
+Phase 2: Journey management and student assignment.
+
+Phase 3: Ticket PDF upload, automatic extraction and manual verification.
+
+Phase 4: Coach-wise and seat-wise passenger directory.
+
+Phase 5: Individual Khatabook, cash/online transactions and group expenses.
+
+Phase 6: Floating movable calculator.
+
+Phase 7: Railway 13352 live tracking and Ranchi–Daltonganj train schedules.
+
+Phase 8: Reports, analytics and exports.
+
+Phase 9: Notifications, automation, archiving and restoration.
+
+Phase 10: Security testing, mobile optimization and complete system testing.
+
+---
+
+## 20. FINAL EXPECTATION
+
+Deliver a complete, production-ready DHIU Jharkhand Journey Management System.
+
+The most important objective is to allow the Main Admin to manage every Jharkhand student's complete journey from one platform.
+
+The Admin must be able to:
+
+- Find any student instantly.
+- Know which journey the student belongs to.
+- See their ticket and PNR.
+- Find their exact coach and berth.
+- See every other DHIU student in that coach.
+- Track train 13352.
+- Check the Ranchi–Daltonganj train schedules.
+- Know how much money each student deposited.
+- Know where every rupee was spent.
+- Calculate individual and group expenses.
+- See remaining balances.
+- Generate complete journey and financial reports.
+- Archive completed journeys automatically after the five-day grace period without losing important records.
+
+Build the entire application as one integrated system with a consistent database, reliable automation, secure access and a premium mobile-first interface.
+
+Do not omit any requirement from this specification.

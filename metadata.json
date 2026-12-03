@@ -1,0 +1,8 @@
+{
+  "name": "DHIU Jharkhand Journey Manager",
+  "description": "Comprehensive student, railway ticket, coach berth, live train tracking, digital Khatabook accounting, and analytics reporting platform for DHIU Jharkhand students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
