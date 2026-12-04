@@ -286,22 +286,22 @@ export const TicketsModule: React.FC<TicketsModuleProps> = ({ user, initialPnr, 
       </div>
 
       {/* Filter Bar */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-        <div className="sm:col-span-2 relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+      <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 grid grid-cols-2 sm:grid-cols-4 gap-2 shadow-xs">
+        <div className="col-span-2 relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 sm:top-2.5" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search PNR, student name, coach, seat..."
-            className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-8 pr-3 py-1.5 text-xs"
+            placeholder="Search PNR, student, coach, seat..."
+            className="w-full min-h-[42px] sm:min-h-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-3 py-2 text-xs"
           />
         </div>
-        <select value={journeyFilter} onChange={(e) => setJourneyFilter(e.target.value)} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs">
+        <select value={journeyFilter} onChange={(e) => setJourneyFilter(e.target.value)} className="min-h-[42px] sm:min-h-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs">
           <option value="">All Journeys</option>
           {journeys.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}
         </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs">
-          <option value="">All Ticket Statuses</option>
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="min-h-[42px] sm:min-h-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs">
+          <option value="">All Statuses</option>
           <option value="Confirmed">Confirmed</option>
           <option value="RAC">RAC</option>
           <option value="Waiting List">Waiting List</option>
@@ -310,9 +310,9 @@ export const TicketsModule: React.FC<TicketsModuleProps> = ({ user, initialPnr, 
         </select>
       </div>
 
-      {/* Table */}
+      {/* Mobile Ticket Pass Cards + Desktop Table */}
       {loading ? (
-        <div className="h-48 rounded-xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+        <div className="h-48 rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<TicketIcon className="w-5 h-5" />}
@@ -322,7 +322,90 @@ export const TicketsModule: React.FC<TicketsModuleProps> = ({ user, initialPnr, 
           onAction={user.is_main_admin ? openModal : undefined}
         />
       ) : (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <>
+          {/* Mobile Boarding-Pass Style Ticket Cards */}
+          <div className="md:hidden space-y-2.5">
+            {filtered.map((p) => (
+              <div
+                key={p.id}
+                className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-xs space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                      {p.student_name || p.passenger_name}
+                    </div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {p.student_uid ? `${p.student_uid} · ${p.class_name || ''} · ${p.district_name || ''}` : 'Unmatched Passenger'}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="font-mono font-extrabold text-sm text-blue-700 dark:text-blue-400">
+                      {p.coach || 'WL'} / {p.seat_number || '—'} {p.berth_type || ''}
+                    </div>
+                    <div
+                      className={`text-[11px] font-semibold ${
+                        p.booking_status === 'Confirmed'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : p.booking_status === 'RAC'
+                          ? 'text-amber-600'
+                          : 'text-rose-600'
+                      }`}
+                    >
+                      {p.booking_status}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 dark:bg-slate-950 px-3 py-2 text-[11px] font-mono">
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-slate-400 block font-sans">PNR</span>
+                    <span className="font-bold text-slate-900 dark:text-white truncate block">{p.pnr}</span>
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-slate-400 block font-sans">Route</span>
+                    <span className="font-semibold truncate block">{p.boarding_station} → {p.destination_station}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-slate-400 block font-sans">Fare</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{formatINR(p.fare)}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                  <span className="font-mono truncate">
+                    Train {p.train_number} · {p.journey_date}
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {p.document_path && (
+                      <a
+                        href={getAuthFileUrl(p.document_path) || '#'}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="min-w-[36px] min-h-[36px] rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center"
+                        title="View Original Ticket Document"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    )}
+                    {user.is_main_admin && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(p)}
+                        className="min-w-[36px] min-h-[36px] rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 flex items-center justify-center"
+                        title="Delete Passenger Entry"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
@@ -396,16 +479,18 @@ export const TicketsModule: React.FC<TicketsModuleProps> = ({ user, initialPnr, 
               </tbody>
             </table>
           </div>
-        </div>
+          </div>
+        </>
       )}
 
-      {/* Upload & Verify Ticket Modal */}
+      {/* Upload & Verify Ticket Bottom Sheet / Modal */}
       {uploadModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-          <div className="w-full max-w-4xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl my-8 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-4 overflow-y-auto animate-fade-fast">
+          <div className="w-full sm:max-w-4xl rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 pb-safe shadow-2xl max-h-[92vh] overflow-y-auto space-y-4 animate-sheet-up">
+            <div className="sm:hidden w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto -mt-1" />
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">Upload Railway Ticket PDF / Image or Manual Entry</h2>
-              <button type="button" onClick={() => setUploadModalOpen(false)}><X className="w-4 h-4 text-slate-400" /></button>
+              <h2 className="text-base font-bold">Upload Railway Ticket PDF / Image</h2>
+              <button type="button" onClick={() => setUploadModalOpen(false)} className="p-2 -mr-2 rounded-xl text-slate-400"><X className="w-5 h-5" /></button>
             </div>
 
             {/* PDF / Image Auto-Extractor Dropzone */}

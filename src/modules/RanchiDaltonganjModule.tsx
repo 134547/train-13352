@@ -91,45 +91,45 @@ export const RanchiDaltonganjModule: React.FC<RanchiDaltonganjModuleProps> = ({ 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white">Ranchi (RNC) → Daltonganj (DTO) Trains</h1>
+        <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">Ranchi (RNC) → Daltonganj (DTO) Trains</h1>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Verified connecting trains from Ranchi Junction to Daltonganj / Palamu with exact weekday running schedules.
+          Verified connecting trains from Ranchi Junction to Daltonganj / Palamu with weekday schedules.
         </p>
       </div>
 
       {/* Filters */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-        <div className="lg:col-span-2 relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+      <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 grid grid-cols-2 lg:grid-cols-5 gap-2.5 shadow-xs">
+        <div className="col-span-2 relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search train number or name..."
-            className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-8 pr-3 py-1.5 text-xs"
+            className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-3 py-2 text-xs"
           />
         </div>
         <div className="flex items-center gap-1.5">
-          <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <Calendar className="w-4 h-4 text-slate-400 shrink-0 hidden sm:block" />
           <input
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
             title="Filter by journey date weekday"
-            className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5 text-xs"
+            className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs"
           />
         </div>
         <select
           value={dayFilter}
           onChange={(e) => { setDayFilter(e.target.value); setSelectedDate(''); }}
-          className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+          className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs"
         >
-          <option value="">All Running Days</option>
-          {WEEKDAYS.map((d) => <option key={d} value={d}>Runs on {d}</option>)}
+          <option value="">All Days</option>
+          {WEEKDAYS.map((d) => <option key={d} value={d}>Runs {d}</option>)}
         </select>
         <select
           value={frequencyFilter}
           onChange={(e) => setFrequencyFilter(e.target.value as typeof frequencyFilter)}
-          className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+          className="col-span-2 lg:col-span-1 min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs"
         >
           <option value="all">All Frequencies</option>
           <option value="daily">Daily Trains Only</option>
@@ -154,46 +154,49 @@ export const RanchiDaltonganjModule: React.FC<RanchiDaltonganjModuleProps> = ({ 
           filtered.map((t) => {
             const isExpanded = expandedTrain === t.train_number;
             return (
-              <div key={t.train_number} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-                <div className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Train className="w-4 h-4 text-blue-600" />
+              <div key={t.train_number} className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+                <div className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Train className="w-4 h-4 text-blue-600 shrink-0" />
                       <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">{t.train_number}</span>
                       <span className="font-semibold text-sm text-slate-900 dark:text-white">{t.train_name}</span>
                       <span className="text-[11px] text-slate-500">· {t.train_type}</span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
                       {WEEKDAYS.map((day) => {
                         const runs = t.running_days.includes(day);
                         return (
                           <span
                             key={day}
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${
+                            className={
                               runs
-                                ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
-                            }`}
+                                ? 'font-bold text-emerald-700 dark:text-emerald-400'
+                                : 'text-slate-300 dark:text-slate-700'
+                            }
                           >
-                            {day}
+                            {day[0]}
                           </span>
                         );
                       })}
+                      <span className="text-[10px] font-sans text-slate-400 ml-1">
+                        ({t.running_days.length === 7 ? 'Daily' : t.running_days.join(', ')})
+                      </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-6 text-xs">
+                  <div className="flex items-center justify-between sm:justify-start gap-4 sm:gap-6 text-xs rounded-xl bg-slate-50 dark:bg-slate-950/70 md:bg-transparent md:dark:bg-transparent px-3 py-2 md:p-0">
                     <div>
-                      <span className="text-slate-500 block">Ranchi (RNC)</span>
-                      <span className="font-mono font-bold text-sm">{t.ranchi_dep}</span>
+                      <span className="text-[11px] text-slate-500 block">Ranchi (RNC)</span>
+                      <span className="font-mono font-bold text-sm tabular-nums text-slate-900 dark:text-white">{t.ranchi_dep}</span>
                     </div>
                     <div className="text-center text-slate-400">
                       <Clock className="w-3.5 h-3.5 mx-auto mb-0.5" />
-                      <span className="font-mono text-[11px]">{t.rnc_dto_duration}</span>
+                      <span className="font-mono text-[11px] tabular-nums">{t.rnc_dto_duration}</span>
                     </div>
-                    <div>
-                      <span className="text-slate-500 block">Daltonganj (DTO)</span>
-                      <span className="font-mono font-bold text-sm">{t.daltonganj_arr}</span>
+                    <div className="text-right md:text-left">
+                      <span className="text-[11px] text-slate-500 block">Daltonganj (DTO)</span>
+                      <span className="font-mono font-bold text-sm tabular-nums text-slate-900 dark:text-white">{t.daltonganj_arr}</span>
                     </div>
                   </div>
 
@@ -201,7 +204,7 @@ export const RanchiDaltonganjModule: React.FC<RanchiDaltonganjModuleProps> = ({ 
                     <button
                       type="button"
                       onClick={() => setExpandedTrain(isExpanded ? null : t.train_number)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
+                      className="flex-1 md:flex-none min-h-[40px] inline-flex items-center justify-center gap-1 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.98]"
                     >
                       <MapPin className="w-3.5 h-3.5" />
                       <span>Route</span>
@@ -211,27 +214,27 @@ export const RanchiDaltonganjModule: React.FC<RanchiDaltonganjModuleProps> = ({ 
                       <button
                         type="button"
                         onClick={() => setAssociateTrain(t)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold hover:bg-blue-800"
+                        className="flex-1 md:flex-none min-h-[40px] inline-flex items-center justify-center gap-1 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold hover:bg-blue-800 active:scale-[0.98]"
                       >
                         <Link2 className="w-3.5 h-3.5" />
-                        <span>Link to Journey</span>
+                        <span>Link Journey</span>
                       </button>
                     )}
                   </div>
                 </div>
 
                 {isExpanded && (
-                  <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-2">
-                    <div className="text-[11px] text-slate-500 flex justify-between">
+                  <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-2.5">
+                    <div className="text-[11px] text-slate-500 flex flex-wrap justify-between gap-1">
                       <span>Source: {t.source_name} · Effective: {t.effective_date}</span>
-                      <span>Total RNC–DTO Distance: {t.distance_km} km</span>
+                      <span className="font-mono tabular-nums">RNC–DTO Distance: {t.distance_km} km</span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-6 gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
                       {t.stations.map((s) => (
-                        <div key={s.seq} className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 text-xs">
-                          <div className="font-mono font-bold">{s.station_code}</div>
-                          <div className="text-slate-600 dark:text-slate-300 truncate">{s.station_name}</div>
-                          <div className="text-[11px] font-mono text-slate-500 mt-1">
+                        <div key={s.seq} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 text-xs">
+                          <div className="font-mono font-bold text-blue-700 dark:text-blue-400">{s.station_code}</div>
+                          <div className="text-slate-700 dark:text-slate-300 truncate">{s.station_name}</div>
+                          <div className="text-[11px] font-mono tabular-nums text-slate-500 mt-1">
                             {s.scheduled_arrival || 'Start'} / {s.scheduled_departure || 'End'}
                           </div>
                         </div>
@@ -245,21 +248,32 @@ export const RanchiDaltonganjModule: React.FC<RanchiDaltonganjModuleProps> = ({ 
         )}
       </div>
 
-      {/* Associate Train Modal */}
+      {/* Associate Train Bottom Sheet / Modal */}
       {associateTrain && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold">Associate Train {associateTrain.train_number} with Journey</h3>
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs sm:p-4 animate-fade-fast"
+          onClick={() => setAssociateTrain(null)}
+        >
+          <div
+            className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 pb-safe shadow-2xl space-y-4 animate-sheet-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sm:hidden flex justify-center -mt-1 pb-1">
+              <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              Link Train {associateTrain.train_number} to Journey
+            </h3>
             <select
               value={targetJourneyId}
               onChange={(e) => setTargetJourneyId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
+              className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-xs"
             >
               {journeys.map((j) => <option key={j.id} value={j.id}>{j.name} ({j.journey_code})</option>)}
             </select>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setAssociateTrain(null)} className="px-4 py-2 rounded-lg border text-xs">Cancel</button>
-              <button type="button" onClick={handleAssociateJourney} className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold">Associate Train</button>
+            <div className="flex gap-2 pt-1">
+              <button type="button" onClick={() => setAssociateTrain(null)} className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+              <button type="button" onClick={handleAssociateJourney} className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold active:scale-[0.98]">Associate Train</button>
             </div>
           </div>
         </div>

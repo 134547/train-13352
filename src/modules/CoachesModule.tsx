@@ -1,9 +1,24 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Armchair, Download, MapPin, Phone, Printer, Search, Ticket, Train, Users, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Armchair,
+  Download,
+  MapPin,
+  Phone,
+  Printer,
+  Search,
+  Ticket,
+  Users,
+  X,
+} from 'lucide-react';
 import { apiFetch, formatINR, getAuthFileUrl } from '../lib/api';
 import { exportToExcel, exportToPdf } from '../lib/exportEngine';
 import { EmptyState } from '../components/UiPrimitives';
-import type { Journey } from '../types';
+import {
+  Train3DViewer,
+  type Train3DCoachSlot,
+  type Train3DPassenger,
+} from '../components/Train3DViewer';
+import type { Journey, TicketPassenger } from '../types';
 
 interface CoachesModuleProps {
   onNotify: (type: 'success' | 'error' | 'info', msg: string) => void;
@@ -54,38 +69,51 @@ interface CoachPassenger {
   } | null;
 }
 
-interface RakeSlot {
+const STANDARD_13352_3D_RAKE: Array<{
   code: string;
   label: string;
-  cls: string;
-  isEngine?: boolean;
-  coachData?: CoachCard;
-}
-
-const STANDARD_13352_RAKE: Array<{ code: string; label: string; cls: string }> = [
-  { code: 'SLR-1', label: 'SLR', cls: 'Guard' },
-  { code: 'GEN-1', label: 'GEN', cls: 'General' },
-  { code: 'GEN-2', label: 'GEN', cls: 'General' },
-  { code: 'A1', label: 'A1', cls: '2A' },
-  { code: 'B1', label: 'B1', cls: '3A' },
-  { code: 'B2', label: 'B2', cls: '3A' },
-  { code: 'B3', label: 'B3', cls: '3A' },
-  { code: 'B4', label: 'B4', cls: '3A' },
-  { code: 'B5', label: 'B5', cls: '3A' },
-  { code: 'B6', label: 'B6', cls: '3A' },
-  { code: 'PC', label: 'PC', cls: 'Pantry' },
-  { code: 'S1', label: 'S1', cls: 'SL' },
-  { code: 'S2', label: 'S2', cls: 'SL' },
-  { code: 'S3', label: 'S3', cls: 'SL' },
-  { code: 'S4', label: 'S4', cls: 'SL' },
-  { code: 'S5', label: 'S5', cls: 'SL' },
-  { code: 'S6', label: 'S6', cls: 'SL' },
-  { code: 'S7', label: 'S7', cls: 'SL' },
-  { code: 'S8', label: 'S8', cls: 'SL' },
-  { code: 'S9', label: 'S9', cls: 'SL' },
-  { code: 'GEN-3', label: 'GEN', cls: 'General' },
-  { code: 'EOG', label: 'EOG', cls: 'Power' },
+  cls: Train3DCoachSlot['cls'];
+  title: string;
+  totalBerths: number;
+}> = [
+  { code: 'ENGINE', label: 'ENGINE', cls: 'LOCO', title: 'WAP-7 Electric Locomotive', totalBerths: 0 },
+  { code: 'SLR1', label: 'SLR1', cls: 'SLR', title: 'Luggage / Guard Van', totalBerths: 0 },
+  { code: 'GS1', label: 'GS1', cls: 'GS', title: 'General Unreserved', totalBerths: 72 },
+  { code: 'GS2', label: 'GS2', cls: 'GS', title: 'General Unreserved', totalBerths: 72 },
+  { code: 'H1', label: 'H1', cls: '1A', title: 'First AC (1A)', totalBerths: 24 },
+  { code: 'A1', label: 'A1', cls: '2A', title: 'AC 2 Tier (2A)', totalBerths: 48 },
+  { code: 'A2', label: 'A2', cls: '2A', title: 'AC 2 Tier (2A)', totalBerths: 48 },
+  { code: 'B1', label: 'B1', cls: '3A', title: 'AC 3 Tier (3A)', totalBerths: 64 },
+  { code: 'B2', label: 'B2', cls: '3A', title: 'AC 3 Tier (3A)', totalBerths: 64 },
+  { code: 'B3', label: 'B3', cls: '3A', title: 'AC 3 Tier (3A)', totalBerths: 64 },
+  { code: 'B4', label: 'B4', cls: '3A', title: 'AC 3 Tier (3A)', totalBerths: 64 },
+  { code: 'B5', label: 'B5', cls: '3A', title: 'AC 3 Tier (3A)', totalBerths: 64 },
+  { code: 'B6', label: 'B6', cls: '3A', title: 'AC 3 Tier (3A)', totalBerths: 64 },
+  { code: 'PC', label: 'PC', cls: 'PC', title: 'Pantry Car (Khana)', totalBerths: 0 },
+  { code: 'S1', label: 'S1', cls: 'SL', title: 'Sleeper Class (SL)', totalBerths: 72 },
+  { code: 'S2', label: 'S2', cls: 'SL', title: 'Sleeper Class (SL)', totalBerths: 72 },
+  { code: 'S3', label: 'S3', cls: 'SL', title: 'Sleeper Class (SL)', totalBerths: 72 },
+  { code: 'S4', label: 'S4', cls: 'SL', title: 'Sleeper Class (SL)', totalBerths: 72 },
+  { code: 'S5', label: 'S5', cls: 'SL', title: 'Sleeper Class (SL)', totalBerths: 72 },
+  { code: 'S6', label: 'S6', cls: 'SL', title: 'Sleeper Class (SL)', totalBerths: 72 },
+  { code: 'S7', label: 'S7', cls: 'SL', title: 'Sleeper Class (SL)', totalBerths: 72 },
+  { code: 'S8', label: 'S8', cls: 'SL', title: 'Sleeper Class (SL)', totalBerths: 72 },
+  { code: 'GS3', label: 'GS3', cls: 'GS', title: 'General Unreserved', totalBerths: 72 },
+  { code: 'GS4', label: 'GS4', cls: 'GS', title: 'General Unreserved', totalBerths: 72 },
+  { code: 'SLR2', label: 'SLR2', cls: 'SLR', title: 'Rear Guard / Power Van', totalBerths: 0 },
 ];
+
+function inferCoachClass(coachCode: string, coachType?: string | null): Train3DCoachSlot['cls'] {
+  const c = coachCode.toUpperCase();
+  const t = (coachType || '').toUpperCase();
+  if (t === '1A' || c.startsWith('H')) return '1A';
+  if (t === '2A' || c.startsWith('A')) return '2A';
+  if (t === '3A' || t === '3E' || c.startsWith('B') || c.startsWith('M')) return '3A';
+  if (c === 'PC') return 'PC';
+  if (c.startsWith('SLR') || c === 'EOG') return 'SLR';
+  if (c.startsWith('GS') || c.startsWith('GEN')) return 'GS';
+  return 'SL';
+}
 
 const BERTH_FULL_NAME: Record<string, string> = {
   LB: 'Lower Berth',
@@ -115,7 +143,7 @@ function getColorfulSeatStyle(occupant: CoachPassenger | null, berth: string, is
   if (!occupant) {
     return 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400 cursor-default';
   }
-  const ring = isSelected ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white scale-[1.02]' : '';
+  const ring = isSelected ? 'ring-2 ring-offset-2 ring-emerald-500 scale-[1.02]' : '';
   if (occupant.booking_status !== 'Confirmed') {
     return `bg-amber-400 dark:bg-amber-600 text-slate-950 dark:text-white border-amber-500 hover:bg-amber-500 cursor-pointer shadow-sm ${ring}`;
   }
@@ -128,22 +156,12 @@ function getColorfulSeatStyle(occupant: CoachPassenger | null, berth: string, is
   return `bg-indigo-600 text-white border-indigo-700 hover:bg-indigo-700 cursor-pointer shadow-sm ${ring}`;
 }
 
-function getCoachDabbaGradient(coachType: string, isSelected: boolean): string {
-  const activeRing = isSelected ? 'ring-2 ring-offset-2 ring-blue-600 dark:ring-blue-400 -translate-y-0.5' : 'hover:-translate-y-0.5';
-  if (coachType === '2A') {
-    return `bg-gradient-to-b from-purple-600 to-indigo-700 text-white border-purple-400 shadow-md ${activeRing}`;
-  }
-  if (coachType === '3A') {
-    return `bg-gradient-to-b from-cyan-600 to-blue-700 text-white border-cyan-400 shadow-md ${activeRing}`;
-  }
-  return `bg-gradient-to-b from-emerald-600 to-teal-700 text-white border-emerald-400 shadow-md ${activeRing}`;
-}
-
 export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
   const [journeys, setJourneys] = useState<Journey[]>([]);
   const [selectedJourneyId, setSelectedJourneyId] = useState<string>('');
   const [coaches, setCoaches] = useState<CoachCard[]>([]);
-  const [activeCoach, setActiveCoach] = useState<CoachCard | null>(null);
+  const [allTickets, setAllTickets] = useState<TicketPassenger[]>([]);
+  const [activeCoachCode, setActiveCoachCode] = useState<string>('S1');
   const [coachDetail, setCoachDetail] = useState<{
     coach_name: string;
     coach_type: string;
@@ -151,6 +169,7 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
     passengers: CoachPassenger[];
   } | null>(null);
   const [selectedPassenger, setSelectedPassenger] = useState<CoachPassenger | null>(null);
+  const [selected3DPassengerId, setSelected3DPassengerId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [groupByDistrict, setGroupByDistrict] = useState(false);
 
@@ -163,65 +182,157 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
       .catch(() => {});
   }, []);
 
+  // Load both coaches summary AND all passengers in the journey (for full 3D train & instant name finder)
   useEffect(() => {
-    const url = selectedJourneyId ? `/api/coaches?journeyId=${selectedJourneyId}` : '/api/coaches';
-    apiFetch<{ coaches: CoachCard[] }>(url)
-      .then((res) => {
-        const list = res.coaches || [];
+    const coachUrl = selectedJourneyId ? `/api/coaches?journeyId=${selectedJourneyId}` : '/api/coaches';
+    const ticketUrl = selectedJourneyId ? `/api/tickets?journeyId=${selectedJourneyId}` : '/api/tickets';
+
+    Promise.all([
+      apiFetch<{ coaches: CoachCard[] }>(coachUrl),
+      apiFetch<{ passengers: TicketPassenger[] }>(ticketUrl),
+    ])
+      .then(([cRes, tRes]) => {
+        const list = cRes.coaches || [];
+        const tList = (tRes.passengers || []).filter((p) => p.booking_status !== 'Cancelled');
         setCoaches(list);
-        if (list.length) {
-          setActiveCoach(list[0]);
+        setAllTickets(tList);
+        if (list.length > 0) {
+          setActiveCoachCode(list[0].coach_name.toUpperCase());
         } else {
-          setActiveCoach(null);
+          setActiveCoachCode('S1');
           setCoachDetail(null);
         }
       })
       .catch((err) => onNotify('error', err instanceof Error ? err.message : 'Failed to load coaches'));
-  }, [selectedJourneyId]);
+  }, [selectedJourneyId, onNotify]);
 
+  // Match activeCoach card if DB has passengers for activeCoachCode
+  const activeCoachCard = useMemo(
+    () => coaches.find((c) => c.coach_name.toUpperCase() === activeCoachCode.toUpperCase()) || null,
+    [coaches, activeCoachCode]
+  );
+
+  // Load full enriched coach detail when active coach has booked students
   useEffect(() => {
-    if (!activeCoach) return;
-    setSelectedPassenger(null);
-    apiFetch<typeof coachDetail>(`/api/coaches/${activeCoach.journey_id}/${encodeURIComponent(activeCoach.coach_name)}`)
-      .then(setCoachDetail)
+    if (!activeCoachCard) {
+      setCoachDetail(null);
+      return;
+    }
+    apiFetch<typeof coachDetail>(
+      `/api/coaches/${activeCoachCard.journey_id}/${encodeURIComponent(activeCoachCard.coach_name)}`
+    )
+      .then((detail) => {
+        setCoachDetail(detail);
+        if (selected3DPassengerId && detail) {
+          const match = detail.passengers.find((p) => p.id === selected3DPassengerId);
+          if (match) setSelectedPassenger(match);
+        }
+      })
       .catch(() => {});
-  }, [activeCoach]);
+  }, [activeCoachCard, selected3DPassengerId]);
 
-  // Build Full Train Formation (Engine + Standard Rake + any additional DB coaches)
-  const fullTrainRake = useMemo<RakeSlot[]>(() => {
-    const coachByCode = new Map<string, CoachCard>();
-    for (const c of coaches) {
-      coachByCode.set(c.coach_name.toUpperCase(), c);
+  // Build Complete 3D Rake Formation (Engine + All Standard Coaches + Any Extra Booked Coach in DB)
+  const train3DSlots = useMemo<Train3DCoachSlot[]>(() => {
+    const paxByCoach = new Map<string, Train3DPassenger[]>();
+    for (const t of allTickets) {
+      const code = (t.coach || '').trim().toUpperCase();
+      if (!code) continue;
+      const arr = paxByCoach.get(code) || [];
+      arr.push({
+        id: t.id,
+        student_id: t.student_id,
+        student_uid: t.student_uid,
+        student_name: t.student_name,
+        passenger_name: t.passenger_name,
+        coach: code,
+        seat_number: t.seat_number,
+        berth_type: t.berth_type,
+        booking_status: t.booking_status,
+        pnr: t.pnr,
+        class_name: t.class_name,
+        district_name: t.district_name,
+        village_name: t.village_name,
+        journey_id: t.journey_id,
+      });
+      paxByCoach.set(code, arr);
     }
 
-    const slots: RakeSlot[] = STANDARD_13352_RAKE.map((slot) => {
-      const match = coachByCode.get(slot.label.toUpperCase());
-      if (match) coachByCode.delete(slot.label.toUpperCase());
+    const coachMetaByCode = new Map<string, CoachCard>();
+    for (const c of coaches) {
+      coachMetaByCode.set(c.coach_name.toUpperCase(), c);
+    }
+
+    const usedCodes = new Set<string>();
+    const slots: Train3DCoachSlot[] = STANDARD_13352_3D_RAKE.map((slot) => {
+      usedCodes.add(slot.code);
+      const dbMeta = coachMetaByCode.get(slot.code);
+      const pax = paxByCoach.get(slot.code) || [];
       return {
         code: slot.code,
         label: slot.label,
-        cls: match?.coach_type || slot.cls,
-        coachData: match,
+        cls: dbMeta ? inferCoachClass(slot.code, dbMeta.coach_type) : slot.cls,
+        title: slot.title,
+        totalBerths: dbMeta?.total_berths || slot.totalBerths,
+        passengers: pax,
       };
     });
 
-    // Append any extra booked coaches not in standard rake (e.g., S10, M1, B7) before rear GEN/EOG
-    const extras = Array.from(coachByCode.values()).map((c) => ({
-      code: c.coach_name,
-      label: c.coach_name,
-      cls: c.coach_type,
-      coachData: c,
-    }));
+    // Add any extra booked coach not in standard rake (e.g., S9, S10, B7, M1) right before GS3/SLR2
+    const extras: Train3DCoachSlot[] = [];
+    for (const [code, pax] of paxByCoach.entries()) {
+      if (!usedCodes.has(code)) {
+        const dbMeta = coachMetaByCode.get(code);
+        const cls = inferCoachClass(code, dbMeta?.coach_type);
+        extras.push({
+          code,
+          label: code,
+          cls,
+          title: cls === '3A' ? 'AC 3 Tier (3A)' : cls === '2A' ? 'AC 2 Tier (2A)' : 'Sleeper Class (SL)',
+          totalBerths: dbMeta?.total_berths || (cls === '2A' ? 48 : cls === '3A' ? 64 : 72),
+          passengers: pax,
+        });
+      }
+    }
 
     if (extras.length > 0) {
-      const insertAt = Math.max(0, slots.length - 2);
-      slots.splice(insertAt, 0, ...extras);
+      slots.splice(Math.max(0, slots.length - 3), 0, ...extras);
     }
 
     return slots;
-  }, [coaches]);
+  }, [coaches, allTickets]);
 
   const selectedJourneyObj = journeys.find((j) => String(j.id) === selectedJourneyId);
+
+  const handle3DSelectCoach = useCallback((coachCode: string) => {
+    setActiveCoachCode(coachCode.toUpperCase());
+  }, []);
+
+  const handle3DSelectPassenger = useCallback(
+    (p: Train3DPassenger) => {
+      setSelected3DPassengerId(p.id);
+      if (p.coach) setActiveCoachCode(p.coach.toUpperCase());
+      // If we already have the enriched CoachPassenger in coachDetail, open modal immediately
+      if (coachDetail && coachDetail.coach_name.toUpperCase() === (p.coach || '').toUpperCase()) {
+        const full = coachDetail.passengers.find((cp) => cp.id === p.id);
+        if (full) {
+          setSelectedPassenger(full);
+          return;
+        }
+      }
+      // Otherwise fetch enriched coach detail right away so full modal opens cleanly
+      if (p.coach && p.journey_id) {
+        apiFetch<typeof coachDetail>(`/api/coaches/${p.journey_id}/${encodeURIComponent(p.coach.toUpperCase())}`)
+          .then((detail) => {
+            if (!detail) return;
+            setCoachDetail(detail);
+            const full = detail.passengers.find((cp) => cp.id === p.id);
+            if (full) setSelectedPassenger(full);
+          })
+          .catch(() => {});
+      }
+    },
+    [coachDetail]
+  );
 
   const filteredPassengers = useMemo(() => {
     if (!coachDetail) return [];
@@ -240,7 +351,7 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
     return list;
   }, [coachDetail, search, groupByDistrict]);
 
-  // Build visual bays for Sleeper / 3A (8 seats per bay) or 2A (6 seats per bay)
+  // Build visual 2D bays for Sleeper / 3A (8 seats per bay) or 2A (6 seats per bay)
   const bays = useMemo(() => {
     if (!coachDetail) return [];
     const perBay = coachDetail.coach_type === '2A' ? 6 : 8;
@@ -270,9 +381,7 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
     if (!selectedPassenger?.seat_number || !coachDetail) return null;
     const perBay = coachDetail.coach_type === '2A' ? 6 : 8;
     const bayIndex = Math.floor((selectedPassenger.seat_number - 1) / perBay);
-    const bay = bays[bayIndex];
-    if (!bay) return null;
-    return bay;
+    return bays[bayIndex] || null;
   }, [selectedPassenger, coachDetail, bays]);
 
   const exportCols = [
@@ -287,15 +396,16 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
     { key: 'booking_status', label: 'Status' },
   ];
 
-  const totalBookedInTrain = coaches.reduce((acc, c) => acc + Number(c.passenger_count || 0), 0);
-
   return (
     <div className="space-y-4">
+      {/* Header + Journey Selector & Export Controls */}
       <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Full Train Formation, Coach &amp; Seat Directory</h1>
+          <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Coach &amp; 3D Seat Directory
+          </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Color-highlighted train coaches with booked tickets — click any coach dabba or colored seat to inspect student, bay, and berth details.
+            Pura 3D train dekhein, coach me andar jayein, aur har seat par baithe students ko inspect karein.
           </p>
         </div>
 
@@ -303,10 +413,14 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
           <select
             value={selectedJourneyId}
             onChange={(e) => setSelectedJourneyId(e.target.value)}
-            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+            className="min-h-[40px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white"
           >
             <option value="">All Journeys</option>
-            {journeys.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}
+            {journeys.map((j) => (
+              <option key={j.id} value={j.id}>
+                {j.name}
+              </option>
+            ))}
           </select>
 
           {coachDetail && (
@@ -314,33 +428,46 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium"
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium active:scale-[0.98]"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>Print Coach</span>
+                <span>Print</span>
               </button>
               <button
                 type="button"
-                onClick={() => exportToPdf({
-                  title: `Coach ${coachDetail.coach_name} (${coachDetail.coach_type}) Passenger Chart`,
-                  columns: exportCols,
-                  rows: filteredPassengers.map((p) => ({ ...p, student_name: p.student_name || p.passenger_name })) as unknown as Record<string, unknown>[],
-                  fileName: `Coach_${coachDetail.coach_name}_Chart`,
-                  reportType: 'Coach Passenger Report',
-                })}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 text-white px-3 py-2 text-xs font-semibold"
+                onClick={() =>
+                  exportToPdf({
+                    title: `Coach ${coachDetail.coach_name} (${coachDetail.coach_type}) Passenger Chart`,
+                    columns: exportCols,
+                    rows: filteredPassengers.map((p) => ({
+                      ...p,
+                      student_name: p.student_name || p.passenger_name,
+                    })) as unknown as Record<string, unknown>[],
+                    fileName: `Coach_${coachDetail.coach_name}_Chart`,
+                    reportType: 'Coach Passenger Report',
+                  })
+                }
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white px-3.5 py-2 text-xs font-semibold active:scale-[0.98]"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>PDF</span>
               </button>
               <button
                 type="button"
-                onClick={() => exportToExcel({
-                  fileName: `Coach_${coachDetail.coach_name}_Passengers`,
-                  reportName: `Coach ${coachDetail.coach_name} Passengers`,
-                  sheets: [{ name: coachDetail.coach_name, columns: exportCols, rows: filteredPassengers as unknown as Record<string, unknown>[] }],
-                })}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium"
+                onClick={() =>
+                  exportToExcel({
+                    fileName: `Coach_${coachDetail.coach_name}_Passengers`,
+                    reportName: `Coach ${coachDetail.coach_name} Passengers`,
+                    sheets: [
+                      {
+                        name: coachDetail.coach_name,
+                        columns: exportCols,
+                        rows: filteredPassengers as unknown as Record<string, unknown>[],
+                      },
+                    ],
+                  })
+                }
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium active:scale-[0.98]"
               >
                 <span>Excel</span>
               </button>
@@ -349,156 +476,51 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
         </div>
       </div>
 
-      {/* FULL TRAIN FORMATION / RAKE DIAGRAM */}
-      <div className="no-print rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#0B1938] text-white flex items-center justify-center shrink-0">
-              <Train className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Train {selectedJourneyObj?.train_number || '13352'} {selectedJourneyObj?.train_name || 'Dhanbad Express'} — Complete Train Formation
-              </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Colored coaches have our student tickets ({totalBookedInTrain} students across {coaches.length} booked coaches). Click any colored coach to view seats.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-[11px]">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
-              <span className="w-3 h-3 rounded bg-emerald-600 inline-block" /> SL Sleeper (Booked)
-            </span>
-            <span className="inline-flex items-center gap-1.5 font-semibold text-cyan-700 dark:text-cyan-400">
-              <span className="w-3 h-3 rounded bg-cyan-600 inline-block" /> 3A AC (Booked)
-            </span>
-            <span className="inline-flex items-center gap-1.5 font-semibold text-purple-700 dark:text-purple-400">
-              <span className="w-3 h-3 rounded bg-purple-600 inline-block" /> 2A AC (Booked)
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-slate-500">
-              <span className="w-3 h-3 rounded bg-slate-200 dark:bg-slate-700 inline-block" /> No Tickets
-            </span>
-          </div>
-        </div>
-
-        {/* Scrollable Horizontal Train Track & Coaches */}
-        <div className="overflow-x-auto pb-2 pt-1">
-          <div className="inline-flex flex-col min-w-max">
-            <div className="flex items-end gap-1 px-2">
-              {/* Locomotive Engine */}
-              <div className="relative flex flex-col items-center justify-between w-24 h-20 rounded-tl-3xl rounded-tr-lg rounded-b-md bg-gradient-to-b from-rose-600 via-red-700 to-slate-900 text-white border border-red-500 p-2 shadow-md shrink-0">
-                <div className="text-[10px] font-mono font-bold tracking-wider uppercase">WAP-7 LOCO</div>
-                <div className="flex gap-1.5 my-0.5">
-                  <span className="w-3 h-2.5 rounded-sm bg-amber-300/90" />
-                  <span className="w-4 h-2.5 rounded-sm bg-sky-200/90" />
-                </div>
-                <div className="text-xs font-mono font-bold">{selectedJourneyObj?.train_number || '13352'}</div>
-                <div className="flex justify-between w-full px-1 -mb-3">
-                  <span className="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-500" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-500" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-500" />
-                </div>
-              </div>
-
-              {/* Connected Coaches */}
-              {fullTrainRake.map((slot) => {
-                const c = slot.coachData;
-                const hasTickets = Boolean(c && c.passenger_count > 0);
-                const isSelected = Boolean(c && activeCoach?.coach_name === c.coach_name && activeCoach?.journey_id === c.journey_id);
-
-                return (
-                  <React.Fragment key={slot.code}>
-                    {/* Coupler Bar */}
-                    <div className="w-2 h-1.5 bg-slate-500 dark:bg-slate-600 mb-3 shrink-0 rounded-full" />
-
-                    <button
-                      type="button"
-                      disabled={!hasTickets}
-                      onClick={() => c && setActiveCoach(c)}
-                      title={
-                        hasTickets
-                          ? `Coach ${slot.label} (${slot.cls}) — ${c!.passenger_count} student tickets (${c!.confirmed_count} confirmed)`
-                          : `Coach ${slot.label} (${slot.cls}) — No student tickets`
-                      }
-                      className={`relative flex flex-col items-center justify-between w-20 h-20 rounded-md border p-1.5 transition-all shrink-0 ${
-                        hasTickets
-                          ? `${getCoachDabbaGradient(slot.cls, isSelected)} cursor-pointer`
-                          : 'bg-slate-100 dark:bg-slate-800/80 border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 cursor-default opacity-75'
-                      }`}
-                    >
-                      <div className="w-full flex items-center justify-between text-[9px] font-mono">
-                        <span className="font-bold opacity-90">{slot.cls}</span>
-                        {hasTickets && (
-                          <span className="px-1 py-0.2 rounded bg-black/25 text-white font-bold">
-                            {c!.passenger_count}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Coach Windows Strip */}
-                      <div className="grid grid-cols-4 gap-0.5 w-full px-0.5">
-                        {Array.from({ length: 4 }).map((_, i) => (
-                          <span
-                            key={i}
-                            className={`h-2.5 rounded-[2px] ${
-                              hasTickets ? 'bg-amber-100/90' : 'bg-slate-300 dark:bg-slate-700'
-                            }`}
-                          />
-                        ))}
-                      </div>
-
-                      <div className="text-xs font-extrabold tracking-tight">
-                        {slot.label}
-                      </div>
-
-                      {/* Bogie Wheels */}
-                      <div className="flex justify-between w-full px-1.5 -mb-3">
-                        <span className="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-500" />
-                        <span className="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-500" />
-                      </div>
-                    </button>
-                  </React.Fragment>
-                );
-              })}
-            </div>
-
-            {/* Steel Railway Track Line */}
-            <div className="mt-2 h-1.5 w-full rounded-full bg-gradient-to-r from-slate-500 via-slate-400 to-slate-500 dark:from-slate-700 dark:via-slate-600 dark:to-slate-700" />
-          </div>
-        </div>
+      {/* INTERACTIVE 3D TRAIN EXTERIOR & WALK-INSIDE COACH VIEWER */}
+      <div className="no-print">
+        <Train3DViewer
+          trainNumber={selectedJourneyObj?.train_number || '13352'}
+          trainName={selectedJourneyObj?.train_name || 'Alappuzha – Dhanbad Express'}
+          stationName={selectedJourneyObj?.departure_station || 'SHORANUR JN · SRR'}
+          slots={train3DSlots}
+          activeCoachCode={activeCoachCode}
+          selectedPassengerId={selected3DPassengerId}
+          onSelectCoach={handle3DSelectCoach}
+          onSelectPassenger={handle3DSelectPassenger}
+        />
       </div>
 
+      {/* Booked Coaches Quick Selector Strip */}
       {coaches.length === 0 ? (
         <EmptyState
           icon={<Armchair className="w-5 h-5" />}
           title="No booked coach tickets yet"
-          description="The full train formation is shown above. Once railway tickets are uploaded or added, every coach carrying DHIU students will light up in color with interactive seats."
+          description="You can still explore the 3D train and walk inside any coach above. Once tickets are uploaded, booked coaches light up in color and students appear seated on their exact 3D berths."
         />
       ) : (
         <>
-          {/* Quick Coach Selector Strip */}
-          <div className="no-print grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5">
+          <div className="no-print flex overflow-x-auto no-scrollbar gap-2.5 pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
             {coaches.map((c) => {
-              const isSelected = activeCoach?.coach_name === c.coach_name && activeCoach?.journey_id === c.journey_id;
+              const isSelected = activeCoachCode.toUpperCase() === c.coach_name.toUpperCase();
               return (
                 <button
                   key={`${c.journey_id}-${c.coach_name}`}
                   type="button"
-                  onClick={() => setActiveCoach(c)}
-                  className={`rounded-xl border p-3 text-left transition-colors ${
+                  onClick={() => setActiveCoachCode(c.coach_name.toUpperCase())}
+                  className={`min-w-[116px] sm:min-w-0 shrink-0 rounded-2xl border p-3 text-left transition-all active:scale-[0.97] ${
                     isSelected
-                      ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/60 ring-1 ring-blue-600'
-                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-400'
+                      ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/60 ring-1 ring-blue-600 shadow-xs'
+                      : 'border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-400'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-bold text-slate-900 dark:text-white">{c.coach_name}</span>
                     <span className="text-[11px] font-mono text-slate-500">{c.coach_type}</span>
                   </div>
-                  <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 mt-1">
+                  <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">
                     {c.passenger_count} Students
                   </div>
-                  <div className="text-[11px] text-slate-500">{c.confirmed_count} confirmed</div>
+                  <div className="text-[11px] text-slate-500 tabular-nums">{c.confirmed_count} confirmed</div>
                 </button>
               );
             })}
@@ -506,12 +528,12 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
 
           {coachDetail && (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-              {/* Colorful Interactive Berth Layout */}
-              <div className="xl:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-4">
+              {/* 2D Colorful Interactive Berth Chart */}
+              <div className="xl:col-span-7 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-4 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                      Coach {coachDetail.coach_name} ({coachDetail.coach_type}) — {coachDetail.total_berths} Berths
+                      Coach {coachDetail.coach_name} ({coachDetail.coach_type}) — 2D Berth Chart ({coachDetail.total_berths} Berths)
                     </h2>
                     <div className="text-[11px] text-slate-600 dark:text-slate-300 flex flex-wrap gap-2.5 mt-1.5">
                       <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-blue-600 inline-block" /> LB Lower</span>
@@ -524,14 +546,17 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-[600px] overflow-y-auto pr-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-[560px] overflow-y-auto pr-1">
                   {bays.map((bay) => {
                     const mainSeats = bay.seats.filter((s) => !['SL', 'SU'].includes(s.berth));
                     const sideSeats = bay.seats.filter((s) => ['SL', 'SU'].includes(s.berth));
                     const bayOccupied = bay.seats.filter((s) => s.occupant).length;
 
                     return (
-                      <div key={bay.bayNumber} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5 space-y-2">
+                      <div
+                        key={bay.bayNumber}
+                        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5 space-y-2"
+                      >
                         <div className="flex items-center justify-between text-[10px] font-mono font-semibold text-slate-500">
                           <span>Bay {bay.bayNumber}</span>
                           {bayOccupied > 0 && (
@@ -541,13 +566,17 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
                         <div className="grid grid-cols-2 gap-1.5">
                           {mainSeats.map((s) => {
                             const occ = s.occupant;
-                            const isSel = Boolean(occ && selectedPassenger?.id === occ.id);
+                            const isSel = Boolean(occ && selected3DPassengerId === occ.id);
                             return (
                               <button
                                 key={s.seatNo}
                                 type="button"
                                 disabled={!occ}
-                                onClick={() => occ && setSelectedPassenger(occ)}
+                                onClick={() => {
+                                  if (!occ) return;
+                                  setSelected3DPassengerId(occ.id);
+                                  setSelectedPassenger(occ);
+                                }}
                                 className={`rounded-lg border p-1.5 text-left transition-all min-h-[50px] ${getColorfulSeatStyle(occ, s.berth, isSel)}`}
                               >
                                 <div className="flex items-center justify-between text-[10px] font-mono font-bold">
@@ -555,7 +584,7 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
                                   <span>{occ?.berth_type || s.berth}</span>
                                 </div>
                                 <div className="text-[10px] truncate font-semibold mt-0.5">
-                                  {occ ? (occ.student_name || occ.passenger_name) : 'Empty'}
+                                  {occ ? occ.student_name || occ.passenger_name : 'Empty'}
                                 </div>
                                 {occ && (
                                   <div className="text-[9px] opacity-85 truncate">
@@ -570,13 +599,17 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
                           <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-dashed border-slate-300 dark:border-slate-700">
                             {sideSeats.map((s) => {
                               const occ = s.occupant;
-                              const isSel = Boolean(occ && selectedPassenger?.id === occ.id);
+                              const isSel = Boolean(occ && selected3DPassengerId === occ.id);
                               return (
                                 <button
                                   key={s.seatNo}
                                   type="button"
                                   disabled={!occ}
-                                  onClick={() => occ && setSelectedPassenger(occ)}
+                                  onClick={() => {
+                                    if (!occ) return;
+                                    setSelected3DPassengerId(occ.id);
+                                    setSelectedPassenger(occ);
+                                  }}
                                   className={`rounded-lg border p-1.5 text-left transition-all min-h-[48px] ${getColorfulSeatStyle(occ, s.berth, isSel)}`}
                                 >
                                   <div className="flex items-center justify-between text-[10px] font-mono font-bold">
@@ -584,7 +617,7 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
                                     <span>{occ?.berth_type || s.berth}</span>
                                   </div>
                                   <div className="text-[10px] truncate font-semibold mt-0.5">
-                                    {occ ? (occ.student_name || occ.passenger_name) : 'Empty'}
+                                    {occ ? occ.student_name || occ.passenger_name : 'Empty'}
                                   </div>
                                 </button>
                               );
@@ -598,52 +631,70 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
               </div>
 
               {/* Passenger Directory in Selected Coach */}
-              <div className="xl:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+              <div className="xl:col-span-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 shadow-xs">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-bold flex items-center gap-1.5">
                     <Users className="w-4 h-4 text-blue-600" />
-                    <span>Coach {coachDetail.coach_name} Students ({filteredPassengers.length})</span>
+                    <span>
+                      Coach {coachDetail.coach_name} Students ({filteredPassengers.length})
+                    </span>
                   </h2>
                   <label className="no-print flex items-center gap-1.5 text-[11px] cursor-pointer">
-                    <input type="checkbox" checked={groupByDistrict} onChange={(e) => setGroupByDistrict(e.target.checked)} />
+                    <input
+                      type="checkbox"
+                      checked={groupByDistrict}
+                      onChange={(e) => setGroupByDistrict(e.target.checked)}
+                    />
                     <span>Group by District</span>
                   </label>
                 </div>
 
                 <div className="no-print relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search seat, name, PNR, district..."
-                    className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-8 pr-3 py-1.5 text-xs"
+                    className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-3 py-2 text-xs"
                   />
                 </div>
 
-                <div className="max-h-[540px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                <div className="max-h-[500px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                   {filteredPassengers.map((p) => {
-                    const bCode = p.berth_type || (p.seat_number ? getBerthTypeForSeat(p.seat_number, coachDetail.coach_type) : '');
-                    const isSel = selectedPassenger?.id === p.id;
+                    const bCode =
+                      p.berth_type ||
+                      (p.seat_number ? getBerthTypeForSeat(p.seat_number, coachDetail.coach_type) : '');
+                    const isSel = selected3DPassengerId === p.id;
                     return (
                       <button
                         key={p.id}
                         type="button"
-                        onClick={() => setSelectedPassenger(p)}
+                        onClick={() => {
+                          setSelected3DPassengerId(p.id);
+                          setSelectedPassenger(p);
+                        }}
                         className={`w-full text-left py-2.5 px-2.5 rounded-lg transition-colors flex items-center justify-between gap-3 ${
                           isSel ? 'bg-blue-50 dark:bg-blue-950/50' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className={`w-10 h-10 rounded-lg font-mono text-xs font-bold flex flex-col items-center justify-center shrink-0 ${
-                            p.booking_status !== 'Confirmed'
-                              ? 'bg-amber-400 text-slate-950'
-                              : bCode === 'LB' ? 'bg-blue-600 text-white'
-                              : bCode === 'MB' ? 'bg-emerald-600 text-white'
-                              : bCode === 'UB' ? 'bg-violet-600 text-white'
-                              : bCode === 'SL' ? 'bg-cyan-600 text-white'
-                              : bCode === 'SU' ? 'bg-rose-600 text-white'
-                              : 'bg-slate-900 text-white'
-                          }`}>
+                          <div
+                            className={`w-10 h-10 rounded-lg font-mono text-xs font-bold flex flex-col items-center justify-center shrink-0 ${
+                              p.booking_status !== 'Confirmed'
+                                ? 'bg-amber-400 text-slate-950'
+                                : bCode === 'LB'
+                                ? 'bg-blue-600 text-white'
+                                : bCode === 'MB'
+                                ? 'bg-emerald-600 text-white'
+                                : bCode === 'UB'
+                                ? 'bg-violet-600 text-white'
+                                : bCode === 'SL'
+                                ? 'bg-cyan-600 text-white'
+                                : bCode === 'SU'
+                                ? 'bg-rose-600 text-white'
+                                : 'bg-slate-900 text-white'
+                            }`}
+                          >
                             <span>{p.seat_number || 'WL'}</span>
                             <span className="text-[9px] font-normal opacity-90">{bCode}</span>
                           </div>
@@ -652,13 +703,18 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
                               {p.student_name || p.passenger_name}
                             </div>
                             <div className="text-[11px] text-slate-500 truncate">
-                              {p.class_name || '—'} · {p.district_name || '—'}{p.village_name ? `, ${p.village_name}` : ''}
+                              {p.class_name || '—'} · {p.district_name || '—'}
+                              {p.village_name ? `, ${p.village_name}` : ''}
                             </div>
                           </div>
                         </div>
                         <div className="text-right shrink-0">
                           <div className="text-[11px] font-mono text-slate-600 dark:text-slate-300">{p.pnr}</div>
-                          <div className={`text-[10px] font-semibold ${p.booking_status === 'Confirmed' ? 'text-emerald-600' : 'text-amber-600'}`}>
+                          <div
+                            className={`text-[10px] font-semibold ${
+                              p.booking_status === 'Confirmed' ? 'text-emerald-600' : 'text-amber-600'
+                            }`}
+                          >
                             {p.booking_status}
                           </div>
                         </div>
@@ -672,14 +728,27 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
         </>
       )}
 
-      {/* Selected Seat, Student & Same-Bay Compartment Inspector Modal */}
+      {/* Selected Seat, Student & Same-Bay Compartment Inspector Bottom Sheet / Modal */}
       {selectedPassenger && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 sm:p-4 animate-fade-fast"
+          onClick={() => setSelectedPassenger(null)}
+        >
+          <div
+            className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 pb-safe shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto animate-sheet-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sm:hidden flex justify-center -mt-1 pb-1">
+              <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
+            </div>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 {selectedPassenger.photo_path ? (
-                  <img src={getAuthFileUrl(selectedPassenger.photo_path) || ''} alt="" className="w-12 h-12 rounded-full object-cover border" />
+                  <img
+                    src={getAuthFileUrl(selectedPassenger.photo_path) || ''}
+                    alt=""
+                    className="w-12 h-12 rounded-full object-cover border"
+                  />
                 ) : (
                   <div className="w-12 h-12 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center">
                     {(selectedPassenger.student_name || selectedPassenger.passenger_name).slice(0, 2).toUpperCase()}
@@ -690,13 +759,19 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
                     {selectedPassenger.student_name || selectedPassenger.passenger_name}
                   </h3>
                   <div className="text-xs text-slate-500">
-                    {selectedPassenger.student_uid || 'Unlinked'} · {selectedPassenger.course_code || ''} {selectedPassenger.class_name || ''}
+                    {selectedPassenger.student_uid || 'Unlinked'} · {selectedPassenger.course_code || ''}{' '}
+                    {selectedPassenger.class_name || ''}
                     {selectedPassenger.father_name ? ` · S/O ${selectedPassenger.father_name}` : ''}
                   </div>
                 </div>
               </div>
-              <button type="button" onClick={() => setSelectedPassenger(null)} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
-                <X className="w-4 h-4 text-slate-400" />
+              <button
+                type="button"
+                onClick={() => setSelectedPassenger(null)}
+                aria-label="Close seat inspector"
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0"
+              >
+                <X className="w-4 h-4 text-slate-500 dark:text-slate-300" />
               </button>
             </div>
 
@@ -725,26 +800,35 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
               <div>
                 <span className="text-slate-500 block">Train &amp; Route</span>
                 <span className="font-mono font-medium">
-                  {selectedPassenger.train_number} ({selectedPassenger.boarding_station || 'SRR'} → {selectedPassenger.destination_station || 'RNC'})
+                  {selectedPassenger.train_number} ({selectedPassenger.boarding_station || 'SRR'} →{' '}
+                  {selectedPassenger.destination_station || 'RNC'})
                 </span>
               </div>
               <div>
                 <span className="text-slate-500 block">PNR &amp; Journey Date</span>
-                <span className="font-mono font-medium">{selectedPassenger.pnr} · {selectedPassenger.journey_date}</span>
-              </div>
-              <div>
-                <span className="text-slate-500 flex items-center gap-1"><MapPin className="w-3 h-3" /> Home Address</span>
-                <span className="font-medium">
-                  {[selectedPassenger.village_name, selectedPassenger.block_name, selectedPassenger.district_name].filter(Boolean).join(', ') || '—'}
+                <span className="font-mono font-medium">
+                  {selectedPassenger.pnr} · {selectedPassenger.journey_date}
                 </span>
               </div>
               <div>
-                <span className="text-slate-500 flex items-center gap-1"><Phone className="w-3 h-3" /> Contact</span>
+                <span className="text-slate-500 flex items-center gap-1">
+                  <MapPin className="w-3 h-3" /> Home Address
+                </span>
+                <span className="font-medium">
+                  {[selectedPassenger.village_name, selectedPassenger.block_name, selectedPassenger.district_name]
+                    .filter(Boolean)
+                    .join(', ') || '—'}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 flex items-center gap-1">
+                  <Phone className="w-3 h-3" /> Contact
+                </span>
                 <span className="font-mono">{selectedPassenger.phone || selectedPassenger.whatsapp || '—'}</span>
               </div>
             </div>
 
-            {/* Same Bay Companions: Kiska Kiska Kahan Kahan Hai */}
+            {/* Same Bay Companions: Kaun Kahan Hai */}
             {selectedBayCompanions && (
               <div className="space-y-2">
                 <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
@@ -759,10 +843,14 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
                         key={bs.seatNo}
                         type="button"
                         disabled={!occ}
-                        onClick={() => occ && setSelectedPassenger(occ)}
+                        onClick={() => {
+                          if (!occ) return;
+                          setSelected3DPassengerId(occ.id);
+                          setSelectedPassenger(occ);
+                        }}
                         className={`rounded-lg border p-2 text-left flex items-center justify-between gap-2 ${
                           isSelf
-                            ? 'border-blue-600 bg-blue-600 text-white'
+                            ? 'border-emerald-600 bg-emerald-600 text-white'
                             : occ
                             ? 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-blue-500'
                             : 'border-dashed border-slate-200 dark:border-slate-800 text-slate-400'
@@ -773,11 +861,11 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
                             Seat {bs.seatNo} · {occ?.berth_type || bs.berth}
                           </div>
                           <div className="truncate font-medium text-[11px]">
-                            {occ ? (occ.student_name || occ.passenger_name) : 'Empty Berth'}
+                            {occ ? occ.student_name || occ.passenger_name : 'Empty Berth'}
                           </div>
                         </div>
                         {occ && (
-                          <span className={`text-[10px] shrink-0 ${isSelf ? 'text-blue-100' : 'text-slate-500'}`}>
+                          <span className={`text-[10px] shrink-0 ${isSelf ? 'text-emerald-100' : 'text-slate-500'}`}>
                             {occ.class_name || ''}
                           </span>
                         )}
@@ -793,7 +881,9 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-2.5">
                   <span className="text-slate-500 block">Deposited</span>
-                  <span className="font-mono font-bold text-emerald-600">{formatINR(selectedPassenger.financial.total_received)}</span>
+                  <span className="font-mono font-bold text-emerald-600">
+                    {formatINR(selectedPassenger.financial.total_received)}
+                  </span>
                 </div>
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-2.5">
                   <span className="text-slate-500 block">Personal + Group Exp</span>
@@ -802,8 +892,12 @@ export const CoachesModule: React.FC<CoachesModuleProps> = ({ onNotify }) => {
                   </span>
                 </div>
                 <div className="col-span-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 p-2.5 flex items-center justify-between">
-                  <span className="font-semibold text-emerald-800 dark:text-emerald-200">Remaining Khatabook Balance</span>
-                  <span className="font-mono font-bold text-emerald-800 dark:text-emerald-200">{formatINR(selectedPassenger.financial.balance)}</span>
+                  <span className="font-semibold text-emerald-800 dark:text-emerald-200">
+                    Remaining Khatabook Balance
+                  </span>
+                  <span className="font-mono font-bold text-emerald-800 dark:text-emerald-200">
+                    {formatINR(selectedPassenger.financial.balance)}
+                  </span>
                 </div>
               </div>
             )}

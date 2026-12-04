@@ -154,12 +154,18 @@ function extractGpsCoordinates(data: Record<string, unknown>): {
 } {
   const curLoc = (typeof data.currentLocation === 'object' && data.currentLocation ? data.currentLocation : {}) as Record<string, unknown>;
   const locObj = (typeof data.location === 'object' && data.location ? data.location : {}) as Record<string, unknown>;
+  const curCoords = (typeof curLoc.coordinates === 'object' && curLoc.coordinates ? curLoc.coordinates : {}) as Record<string, unknown>;
+  const curStation = (typeof data.currentStation === 'object' && data.currentStation ? data.currentStation : {}) as Record<string, unknown>;
 
   const lat =
     parseFiniteCoord(curLoc.latitude) ??
     parseFiniteCoord(curLoc.lat) ??
+    parseFiniteCoord(curCoords.latitude) ??
+    parseFiniteCoord(curCoords.lat) ??
     parseFiniteCoord(locObj.latitude) ??
     parseFiniteCoord(locObj.lat) ??
+    parseFiniteCoord(curStation.latitude) ??
+    parseFiniteCoord(curStation.lat) ??
     parseFiniteCoord(data.latitude) ??
     parseFiniteCoord(data.lat);
 
@@ -167,9 +173,15 @@ function extractGpsCoordinates(data: Record<string, unknown>): {
     parseFiniteCoord(curLoc.longitude) ??
     parseFiniteCoord(curLoc.lng) ??
     parseFiniteCoord(curLoc.lon) ??
+    parseFiniteCoord(curCoords.longitude) ??
+    parseFiniteCoord(curCoords.lng) ??
+    parseFiniteCoord(curCoords.lon) ??
     parseFiniteCoord(locObj.longitude) ??
     parseFiniteCoord(locObj.lng) ??
     parseFiniteCoord(locObj.lon) ??
+    parseFiniteCoord(curStation.longitude) ??
+    parseFiniteCoord(curStation.lng) ??
+    parseFiniteCoord(curStation.lon) ??
     parseFiniteCoord(data.longitude) ??
     parseFiniteCoord(data.lng) ??
     parseFiniteCoord(data.lon);

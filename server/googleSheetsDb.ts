@@ -66,7 +66,7 @@ export const SHEET_TABLE_SCHEMAS: SheetTableSchema[] = [
     tableName: 'coaches',
     label: 'Train Coaches',
     category: 'Travel',
-    columns: ['id', 'journey_id', 'coach_name', 'coach_type', 'total_berths', 'notes'],
+    columns: ['id', 'journey_id', 'coach_name', 'coach_type', 'total_berths'],
     intColumns: ['id', 'journey_id', 'total_berths'],
     orderBy: 'id ASC',
   },
@@ -77,8 +77,9 @@ export const SHEET_TABLE_SCHEMAS: SheetTableSchema[] = [
     columns: [
       'id', 'ticket_id', 'journey_id', 'student_id', 'passenger_name',
       'coach', 'seat_number', 'berth_type', 'booking_status', 'fare',
+      'is_verified', 'notes', 'created_at',
     ],
-    intColumns: ['id', 'ticket_id', 'journey_id', 'student_id', 'seat_number'],
+    intColumns: ['id', 'ticket_id', 'journey_id', 'student_id', 'seat_number', 'is_verified'],
     numColumns: ['fare'],
     orderBy: 'id ASC',
   },
@@ -102,9 +103,10 @@ export const SHEET_TABLE_SCHEMAS: SheetTableSchema[] = [
     category: 'Finance',
     columns: [
       'id', 'journey_id', 'expense_name', 'category_id', 'total_amount',
-      'split_mode', 'expense_date', 'description', 'receipt_path', 'created_by', 'created_at',
+      'allocation_method', 'payment_method', 'expense_date', 'expense_time',
+      'paid_by', 'paid_to', 'description', 'receipt_path', 'recorded_by', 'created_at',
     ],
-    intColumns: ['id', 'journey_id', 'category_id', 'created_by'],
+    intColumns: ['id', 'journey_id', 'category_id', 'recorded_by'],
     numColumns: ['total_amount'],
     orderBy: 'id ASC',
   },
@@ -467,17 +469,26 @@ export async function discoverSpreadsheetInDrive(accessToken: string) {
   };
 }
 
+function getLiveTableColumns(tableName: string, requestedCols: string[]): string[] {
+  const info = db.prepare(`PRAGMA table_info(${tableName})`).all() as Array<{ name: string }>;
+  const existing = new Set(info.map((c) => c.name));
+  return requestedCols.filter((c) => existing.has(c));
+}
+
 function readTableMatrix(schema: SheetTableSchema): Array<Array<string | number>> {
+  const validCols = getLiveTableColumns(schema.tableName, schema.columns);
+  if (validCols.length === 0) return [schema.columns];
+
   const whereSql = schema.whereClause ? `WHERE ${schema.whereClause}` : '';
   const orderSql = schema.orderBy ? `ORDER BY ${schema.orderBy}` : '';
-  const colsSql = schema.columns.join(', ');
+  const colsSql = validCols.join(', ');
   const rows = db
     .prepare(`SELECT ${colsSql} FROM ${schema.tableName} ${whereSql} ${orderSql}`)
     .all() as Array<Record<string, unknown>>;
 
-  const headerRow = [...schema.columns];
+  const headerRow = [...validCols];
   const dataRows = rows.map((row) =>
-    schema.columns.map((col) => {
+    validCols.map((col) => {
       const val = row[col];
       if (val === null || val === undefined) return '';
       if (typeof val === 'number') return val;
@@ -929,14 +940,16 @@ export async function pullDatabaseFromGoogleSheets(accessToken: string) {
         // Standard operational/reference table replacement
         db.prepare(`DELETE FROM ${schema.tableName}`).run();
         if (records.length > 0) {
-          const cols = schema.columns;
-          const placeholders = cols.map(() => '?').join(', ');
-          const insertStmt = db.prepare(
-            `INSERT OR REPLACE INTO ${schema.tableName} (${cols.join(', ')}) VALUES (${placeholders})`
-          );
-          for (const rec of records) {
-            insertStmt.run(...cols.map((c) => rec[c] ?? null));
-            totalRowsLoaded++;
+          const cols = getLiveTableColumns(schema.tableName, schema.columns);
+          if (cols.length > 0) {
+            const placeholders = cols.map(() => '?').join(', ');
+            const insertStmt = db.prepare(
+              `INSERT OR REPLACE INTO ${schema.tableName} (${cols.join(', ')}) VALUES (${placeholders})`
+            );
+            for (const rec of records) {
+              insertStmt.run(...cols.map((c) => rec[c] ?? null));
+              totalRowsLoaded++;
+            }
           }
         }
         tablesLoaded.push(schema.tableName);

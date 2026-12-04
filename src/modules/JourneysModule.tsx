@@ -284,23 +284,20 @@ export const JourneysModule: React.FC<JourneysModuleProps> = ({ user, archivedMo
             const pct = j.total_students > 0 ? Math.round((j.ticketed_students / j.total_students) * 100) : 0;
 
             return (
-              <div key={j.id} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+              <div key={j.id} className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3.5 shadow-xs">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-[11px] font-mono text-slate-500">
-                      {j.journey_code} · {j.status} · {j.duration_days} Days
+                      {j.journey_code} · {j.duration_days} Days · <span className="text-blue-600 dark:text-blue-400 font-semibold">{j.status}</span>
                     </div>
-                    <h2 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">{j.name}</h2>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white mt-0.5 truncate">{j.name}</h2>
                     <div className="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5" />
+                      <Calendar className="w-3.5 h-3.5 shrink-0" />
                       <span>{j.start_date} to {j.end_date}</span>
                       <span>·</span>
                       <span>Train {j.train_number || '—'}</span>
                     </div>
                   </div>
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
-                    {j.status}
-                  </span>
                 </div>
 
                 <div className="text-xs text-slate-600 dark:text-slate-300">
@@ -310,7 +307,7 @@ export const JourneysModule: React.FC<JourneysModuleProps> = ({ user, archivedMo
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-xs bg-slate-50 dark:bg-slate-950 rounded-lg p-3 border border-slate-200 dark:border-slate-800">
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-xs bg-slate-50 dark:bg-slate-950 rounded-xl p-3 border border-slate-200/70 dark:border-slate-800">
                   <div><span className="text-slate-500 block">Students</span><span className="font-mono font-bold">{j.total_students}</span></div>
                   <div><span className="text-slate-500 block">Ticketed</span><span className="font-mono font-bold text-emerald-600">{j.ticketed_students}</span></div>
                   <div><span className="text-slate-500 block">No Ticket</span><span className="font-mono font-bold text-amber-600">{unbooked}</span></div>
@@ -386,65 +383,67 @@ export const JourneysModule: React.FC<JourneysModuleProps> = ({ user, archivedMo
         </div>
       )}
 
-      {/* Create/Edit Modal */}
+      {/* Create/Edit Bottom Sheet / Modal */}
       {formOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-          <div className="w-full max-w-xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl my-8">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-4 overflow-y-auto animate-fade-fast">
+          <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 pb-safe shadow-2xl max-h-[92vh] overflow-y-auto animate-sheet-up">
+            <div className="sm:hidden w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-3" />
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-bold">{editing ? 'Edit Journey' : 'Create New Journey'}</h2>
-              <button type="button" onClick={() => setFormOpen(false)}><X className="w-4 h-4 text-slate-400" /></button>
+              <button type="button" onClick={() => setFormOpen(false)} className="p-2 -mr-2 rounded-xl text-slate-400"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="sm:col-span-2">
                 <label className="block font-medium mb-1">Journey Name *</label>
-                <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. December Vacation Journey 2026" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. December Vacation Journey 2026" className="w-full min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
               </div>
               <div>
                 <label className="block font-medium mb-1">Start Date *</label>
-                <input type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                <input type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
               </div>
               <div>
                 <label className="block font-medium mb-1">End Date *</label>
-                <input type="date" required value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                <input type="date" required value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
               </div>
               <div>
                 <label className="block font-medium mb-1">Departure Station *</label>
-                <input required value={depStation} onChange={(e) => setDepStation(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                <input required value={depStation} onChange={(e) => setDepStation(e.target.value)} className="w-full min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
               </div>
               <div>
                 <label className="block font-medium mb-1">Destination Station *</label>
-                <input required value={destStation} onChange={(e) => setDestStation(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                <input required value={destStation} onChange={(e) => setDestStation(e.target.value)} className="w-full min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
               </div>
               <div>
                 <label className="block font-medium mb-1">Primary Train Number</label>
-                <input value={trainNumber} onChange={(e) => setTrainNumber(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 font-mono" />
+                <input value={trainNumber} onChange={(e) => setTrainNumber(e.target.value)} className="w-full min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 font-mono" />
               </div>
               <div>
                 <label className="block font-medium mb-1">Journey Status</label>
-                <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2">
+                <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2">
                   {JOURNEY_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
               <div className="sm:col-span-2">
                 <label className="block font-medium mb-1">Description</label>
-                <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
               </div>
-              <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setFormOpen(false)} className="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700">Cancel</button>
-                <button type="submit" className="px-5 py-2 rounded-lg bg-blue-600 text-white font-semibold">Save Journey</button>
+              <div className="sm:col-span-2 grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setFormOpen(false)} className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Cancel</button>
+                <button type="submit" className="min-h-[44px] sm:min-h-0 px-5 py-2 rounded-xl bg-blue-600 text-white font-semibold">Save Journey</button>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* Assign Students Modal */}
+      {/* Assign Students Bottom Sheet / Modal */}
       {assignModalJourney && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-4 animate-fade-fast">
+          <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 pb-safe shadow-2xl space-y-4 animate-sheet-up">
+            <div className="sm:hidden w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto -mt-1" />
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold">Assign Students — {assignModalJourney.name}</h3>
-              <button type="button" onClick={() => setAssignModalJourney(null)}><X className="w-4 h-4 text-slate-400" /></button>
+              <h3 className="text-base font-bold truncate pr-2">Assign Students — {assignModalJourney.name}</h3>
+              <button type="button" onClick={() => setAssignModalJourney(null)} className="p-2 -mr-2 rounded-xl text-slate-400"><X className="w-5 h-5" /></button>
             </div>
             <div className="flex justify-between text-xs text-slate-500">
               <span>{selectedStudentIds.length} selected</span>

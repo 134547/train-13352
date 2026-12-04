@@ -286,42 +286,44 @@ export const StudentsModule: React.FC<StudentsModuleProps> = ({ user, meta, init
       </div>
 
       {/* Filters Bar */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
-        <div className="lg:col-span-2 relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, ID, admission no, village..."
-            className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-8 pr-3 py-1.5 text-xs"
-          />
+      <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-xs space-y-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+          <div className="col-span-2 relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 sm:top-2.5" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, ID, village..."
+              className="w-full min-h-[42px] sm:min-h-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-3 py-2 text-xs"
+            />
+          </div>
+          <select value={courseFilter} onChange={(e) => { setCourseFilter(e.target.value); setClassFilter(''); }} className="min-h-[42px] sm:min-h-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs">
+            <option value="">All Courses</option>
+            {meta.courses.map((c) => <option key={c.id} value={c.code}>{c.code}</option>)}
+          </select>
+          <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="min-h-[42px] sm:min-h-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs">
+            <option value="">All Classes</option>
+            {meta.classes.filter((cl) => !courseFilter || cl.course_code === courseFilter).map((cl) => (
+              <option key={cl.id} value={cl.name}>{cl.course_code} · {cl.name}</option>
+            ))}
+          </select>
+          <select value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)} className="min-h-[42px] sm:min-h-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs">
+            <option value="">All Districts</option>
+            {meta.districts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
+          </select>
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="min-h-[42px] sm:min-h-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs">
+            <option value="">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+            <option value="Archived">Archived</option>
+          </select>
         </div>
-        <select value={courseFilter} onChange={(e) => { setCourseFilter(e.target.value); setClassFilter(''); }} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs">
-          <option value="">All Courses</option>
-          {meta.courses.map((c) => <option key={c.id} value={c.code}>{c.code}</option>)}
-        </select>
-        <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs">
-          <option value="">All Classes</option>
-          {meta.classes.filter((cl) => !courseFilter || cl.course_code === courseFilter).map((cl) => (
-            <option key={cl.id} value={cl.name}>{cl.course_code} · {cl.name}</option>
-          ))}
-        </select>
-        <select value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs">
-          <option value="">All Districts</option>
-          {meta.districts.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
-        </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs">
-          <option value="">All Statuses</option>
-          <option value="Active">Active</option>
-          <option value="Inactive">Inactive</option>
-          <option value="Archived">Archived</option>
-        </select>
       </div>
 
-      {/* Table */}
+      {/* Mobile Cards + Desktop Table */}
       {loading ? (
-        <div className="h-48 rounded-xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+        <div className="h-48 rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Users className="w-5 h-5" />}
@@ -331,7 +333,84 @@ export const StudentsModule: React.FC<StudentsModuleProps> = ({ user, meta, init
           onAction={user.is_main_admin ? openAdd : undefined}
         />
       ) : (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <>
+          {/* Mobile Native App Card List */}
+          <div className="md:hidden space-y-2.5">
+            {filtered.map((s) => (
+              <div
+                key={s.id}
+                onClick={() => setProfileStudentId(s.id)}
+                className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-xs active:scale-[0.99] transition-transform cursor-pointer space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {s.photo_path ? (
+                      <img src={getAuthFileUrl(s.photo_path) || ''} alt={s.full_name} className="w-11 h-11 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0" />
+                    ) : (
+                      <div className="w-11 h-11 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold text-xs shrink-0">
+                        {s.full_name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-slate-900 dark:text-white truncate">{s.full_name}</div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {s.course_code || '—'} · {s.class_name || '—'} · {s.district_name || 'Jharkhand'}
+                      </div>
+                      <div className="text-[10px] font-mono text-slate-400 truncate">
+                        {s.student_uid}{s.village_name ? ` · ${s.village_name}` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className={`text-sm font-mono font-extrabold tabular-nums ${s.balance < 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                      {formatINR(s.balance)}
+                    </div>
+                    <div className="text-[10px] text-slate-400">Balance</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+                  <div className="flex items-center gap-3 font-mono tabular-nums">
+                    <span className="text-emerald-600 dark:text-emerald-400">In {formatINR(s.total_received)}</span>
+                    <span className="text-rose-600 dark:text-rose-400">Out {formatINR(s.total_expenses)}</span>
+                  </div>
+                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => setProfileStudentId(s.id)}
+                      className="min-w-[36px] min-h-[36px] rounded-xl bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 flex items-center justify-center"
+                      aria-label="View student profile"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                    {user.is_main_admin && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEdit(s)}
+                          className="min-w-[36px] min-h-[36px] rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center"
+                          aria-label="Edit student"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(s)}
+                          className="min-w-[36px] min-h-[36px] rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 flex items-center justify-center"
+                          aria-label="Delete student"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
@@ -413,16 +492,18 @@ export const StudentsModule: React.FC<StudentsModuleProps> = ({ user, meta, init
               </tbody>
             </table>
           </div>
-        </div>
+          </div>
+        </>
       )}
 
-      {/* Add/Edit Student Modal */}
+      {/* Add/Edit Student Sheet/Modal */}
       {formOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl my-8">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-4 overflow-y-auto animate-fade-fast">
+          <div className="w-full sm:max-w-2xl rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 pb-safe shadow-2xl max-h-[90vh] overflow-y-auto animate-sheet-up">
+            <div className="sm:hidden w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-3" />
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-bold">{editingStudent ? 'Edit Student' : 'Add New Student'}</h2>
-              <button type="button" onClick={() => setFormOpen(false)} className="text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setFormOpen(false)} className="p-2 -mr-2 rounded-xl text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={handleSaveStudent} className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
@@ -529,10 +610,11 @@ export const StudentsModule: React.FC<StudentsModuleProps> = ({ user, meta, init
         </div>
       )}
 
-      {/* Complete Student Profile Drawer/Modal */}
+      {/* Complete Student Profile Bottom Sheet / Modal */}
       {profileData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-          <div className="w-full max-w-4xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl my-8 space-y-5">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-4 overflow-y-auto animate-fade-fast">
+          <div className="w-full sm:max-w-4xl rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 pb-safe shadow-2xl max-h-[92vh] overflow-y-auto space-y-5 animate-sheet-up">
+            <div className="sm:hidden w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto -mt-1" />
             <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
               <div className="flex items-center gap-3">
                 {profileData.student.photo_path ? (

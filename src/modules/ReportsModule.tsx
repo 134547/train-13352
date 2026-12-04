@@ -418,9 +418,9 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ user, meta, onNoti
       {/* Header */}
       <div className="no-print flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Reports &amp; Analytics Engine</h1>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">Reports &amp; Analytics</h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            25 integrated reporting modules pulling verified records directly from the relational database.
+            25 integrated reporting modules pulling verified records from the database.
           </p>
         </div>
 
@@ -428,7 +428,7 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ user, meta, onNoti
           <select
             value={pdfOrientation}
             onChange={(e) => setPdfOrientation(e.target.value as 'portrait' | 'landscape')}
-            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+            className="min-h-[38px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
           >
             <option value="landscape">A4 Landscape PDF</option>
             <option value="portrait">A4 Portrait PDF</option>
@@ -449,7 +449,7 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ user, meta, onNoti
                   fileName: `DHIU_${section}_Report`,
                   reportType: currentSectionTitle,
                 }).then(loadBase)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 text-white px-3 py-1.5 text-xs font-semibold"
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white px-3.5 py-1.5 text-xs font-semibold active:scale-[0.98]"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>PDF</span>
@@ -462,7 +462,7 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ user, meta, onNoti
                   reportType: currentSectionTitle,
                   sheets: [{ name: section.slice(0, 28), columns: effectiveColumns, rows: customRows }],
                 }).then(loadBase)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium"
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium active:scale-[0.98]"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 <span>Excel</span>
@@ -476,14 +476,14 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ user, meta, onNoti
                   columns: effectiveColumns,
                   rows: customRows,
                 }).then(loadBase)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium"
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium active:scale-[0.98]"
               >
                 <span>CSV</span>
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium"
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium active:scale-[0.98]"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print</span>
@@ -493,15 +493,45 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ user, meta, onNoti
         </div>
       </div>
 
-      {/* Main Split: 25-Section Navigation + Report Canvas */}
+      {/* Mobile Compact Report Switcher (replaces tall 25-button stack on phones) */}
+      <div className="no-print lg:hidden space-y-2">
+        <select
+          value={section}
+          onChange={(e) => { setSection(e.target.value as ReportSectionId); setPage(1); setSelectedColumns([]); }}
+          aria-label="Choose report section"
+          className="w-full min-h-[44px] rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-white shadow-xs"
+        >
+          {SECTIONS.map((s) => (
+            <option key={s.id} value={s.id}>{s.label} ({s.group})</option>
+          ))}
+        </select>
+        <div className="flex overflow-x-auto no-scrollbar gap-1.5 pb-0.5">
+          {SECTIONS.slice(0, 12).map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => { setSection(s.id); setPage(1); setSelectedColumns([]); }}
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-colors ${
+                section === s.id
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              {s.label.replace(/^\d+\.\s*/, '')}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Main Split: 25-Section Navigation (Desktop) + Report Canvas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="no-print lg:col-span-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 max-h-[720px] overflow-y-auto space-y-0.5">
+        <div className="no-print hidden lg:block lg:col-span-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 max-h-[720px] overflow-y-auto space-y-0.5 shadow-xs">
           {SECTIONS.map((s) => (
             <button
               key={s.id}
               type="button"
               onClick={() => { setSection(s.id); setPage(1); setSelectedColumns([]); }}
-              className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-colors flex items-center justify-between ${
+              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors flex items-center justify-between ${
                 section === s.id
                   ? 'bg-blue-600 text-white'
                   : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -516,54 +546,54 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ user, meta, onNoti
         <div className="lg:col-span-9 space-y-4">
           {/* Global Filter Strip */}
           {!['railway', 'saved', 'history'].includes(section) && (
-            <div className="no-print rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2.5">
+            <div className="no-print rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2.5 shadow-xs">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
                   <Filter className="w-3.5 h-3.5 text-blue-600" />
                   <span>Report Filters</span>
                 </span>
-                <button type="button" onClick={resetFilters} className="text-blue-600 hover:underline flex items-center gap-1">
+                <button type="button" onClick={resetFilters} className="text-blue-600 hover:underline flex items-center gap-1 font-medium">
                   <RefreshCw className="w-3 h-3" />
                   <span>Reset</span>
                 </button>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2 text-xs">
-                <select value={journeyFilter} onChange={(e) => setJourneyFilter(e.target.value)} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5">
+                <select value={journeyFilter} onChange={(e) => setJourneyFilter(e.target.value)} className="min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5">
                   <option value="">All Journeys</option>
                   {journeys.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}
                 </select>
-                <select value={courseFilter} onChange={(e) => { setCourseFilter(e.target.value); setClassFilter(''); }} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5">
+                <select value={courseFilter} onChange={(e) => { setCourseFilter(e.target.value); setClassFilter(''); }} className="min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5">
                   <option value="">All Courses</option>
                   {meta.courses.map((c) => <option key={c.id} value={c.id}>{c.code}</option>)}
                 </select>
-                <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5">
+                <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5">
                   <option value="">All Classes</option>
                   {meta.classes.filter((cl) => !courseFilter || String(cl.course_id) === courseFilter).map((cl) => (
                     <option key={cl.id} value={cl.id}>{cl.course_code} · {cl.name}</option>
                   ))}
                 </select>
-                <select value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5">
+                <select value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)} className="min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5">
                   <option value="">All Districts</option>
                   {meta.districts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
-                <select value={paymentMethodFilter} onChange={(e) => setPaymentMethodFilter(e.target.value)} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5">
+                <select value={paymentMethodFilter} onChange={(e) => setPaymentMethodFilter(e.target.value)} className="min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5">
                   <option value="">All Modes</option>
                   <option value="CASH">Cash</option>
                   <option value="ONLINE">All Online</option>
                   <option value="UPI">UPI</option>
                   <option value="BANK_TRANSFER">Bank Transfer</option>
                 </select>
-                <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5">
+                <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5">
                   <option value="">All Categories</option>
                   {meta.expenseCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
-                <input placeholder="Coach (e.g. S1)" value={coachFilter} onChange={(e) => setCoachFilter(e.target.value.toUpperCase())} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5" />
-                <select value={berthFilter} onChange={(e) => setBerthFilter(e.target.value)} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5">
+                <input placeholder="Coach (e.g. S1)" value={coachFilter} onChange={(e) => setCoachFilter(e.target.value.toUpperCase())} className="min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5" />
+                <select value={berthFilter} onChange={(e) => setBerthFilter(e.target.value)} className="min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5">
                   <option value="">All Berths</option>
                   {['LB', 'MB', 'UB', 'SL', 'SU'].map((b) => <option key={b} value={b}>{b}</option>)}
                 </select>
-                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} title="Start Date" className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5" />
-                <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} title="End Date" className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5" />
+                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} title="Start Date" className="min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5" />
+                <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} title="End Date" className="min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5" />
               </div>
             </div>
           )}
@@ -598,7 +628,7 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ user, meta, onNoti
                     key={m.label}
                     type="button"
                     onClick={() => setSection(m.go)}
-                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-blue-500 transition-colors"
+                    className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-blue-500 active:scale-[0.98] transition-all shadow-xs"
                   >
                     <div className="text-[11px] text-slate-500 truncate">{m.label}</div>
                     <div className="text-base font-bold font-mono tabular-nums mt-0.5 text-slate-900 dark:text-white">{m.val}</div>
@@ -607,7 +637,7 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ user, meta, onNoti
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
                   <h3 className="text-xs font-bold mb-2">Class-wise Student &amp; Confirmed Ticket Distribution</h3>
                   <div className="h-56">
                     <ResponsiveContainer width="100%" height="100%">
